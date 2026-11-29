@@ -128,7 +128,9 @@ if ($registrationMode === 'signup') {
 ?>
 <?php
 print('<p>' . $lang_login['p_forget_pass_recover'] . '</p>');
-print('<p>' . ($lang_login['p_resend_confirm'] ?? 'Didn\'t receive confirmation mail? <a href="confirm_resend.php"><b>Resend</b></a>') . '</p>');
+if ($registrationMode === 'signup') {
+    print('<p>' . ($lang_login['p_resend_confirm'] ?? 'Didn\'t receive confirmation mail? <a href="confirm_resend.php"><b>Resend</b></a>') . '</p>');
+}
 if ($registrationMode !== 'login' && $showhelpbox_main != 'no'){
 ?>
 <table width="100%" class="main" border="0" cellspacing="0" cellpadding="0"><tr><td class="embedded">
