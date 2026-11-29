@@ -17,6 +17,7 @@ if ($langid)
 	}
 }
 require_once(get_langfile_path("signup.php", false, $CURLANGDIR));
+require_once(get_langfile_path("login", false, $CURLANGDIR));
 cur_user_check ();
 $type = is_string($_GET['type'] ?? null) ? $_GET['type'] : '';
 $registrationMode = $type === 'apply' ? 'apply' : 'signup';
@@ -344,6 +345,11 @@ tr($lang_signup['row_school'], "<select name=school>$schools</select>", 1);
 </td></tr>
 </table>
 </form>
+<?php
+if ($registrationMode === 'signup') {
+    print('<p>' . $lang_login['p_resend_confirm'] . '</p>');
+}
+?>
 <p><a href="login.php">Already registered? Login</a></p>
 <?php
 render_password_hash_js("signup-form", "wantpassword", "wantpassword", true,"passagain", "wantusername");
