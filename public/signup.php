@@ -17,7 +17,7 @@ if ($langid)
 	}
 }
 require_once(get_langfile_path("signup.php", false, $CURLANGDIR));
-require_once(get_langfile_path("login", false, $CURLANGDIR));
+require_once(get_langfile_path("login.php", false, $CURLANGDIR));
 cur_user_check ();
 $type = is_string($_GET['type'] ?? null) ? $_GET['type'] : '';
 $registrationMode = $type === 'apply' ? 'apply' : 'signup';
