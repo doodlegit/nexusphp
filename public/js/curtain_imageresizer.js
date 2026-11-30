@@ -63,9 +63,16 @@ function Preview(image) {
 	lightbox.style.cssText = "display: block; position: fixed; inset: 5%; z-index: 1002; overflow: auto; text-align: center; cursor: zoom-out;";
 	lightbox.innerHTML = "";
 	var fullImage = document.createElement('img');
-	fullImage.src = image.currentSrc || image.src;
 	fullImage.alt = image.alt || 'image';
-	fullImage.style.cssText = "max-width: none; max-height: none; width: auto; height: auto;";
+	fullImage.onload = function () {
+		fullImage.style.setProperty('display', 'block', 'important');
+		fullImage.style.setProperty('width', fullImage.naturalWidth + 'px', 'important');
+		fullImage.style.setProperty('height', fullImage.naturalHeight + 'px', 'important');
+		fullImage.style.setProperty('max-width', 'none', 'important');
+		fullImage.style.setProperty('max-height', 'none', 'important');
+		fullImage.style.setProperty('margin', '0 auto', 'important');
+	};
+	fullImage.src = image.dataset.fullSrc || image.currentSrc || image.src;
 	lightbox.appendChild(fullImage);
 	curtain.onclick = Return;
 	lightbox.onclick = Return;
