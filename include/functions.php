@@ -262,7 +262,7 @@ function formatGalleryImg($src, $alt = 'Screenshot', $imgId = '') {
         . '<img' . ($escapedId !== '' ? ' id="' . $escapedId . '"' : '')
         . ' src="' . $escapedSrc . '" alt="' . $escapedAlt . '"'
         . ' style="display: block !important; width: 220px !important; height: 125px !important; max-width: 100% !important; object-fit: cover; cursor: zoom-in;"'
-        . ' onclick="Preview(this); event.stopPropagation();" />'
+        . ' onclick="Preview(this);" />'
         . '</span>'
     );
 }
@@ -854,7 +854,7 @@ function get_elapsed_time($ts,$shortunit = false)
 	return "&lt; 1".($shortunit ? $lang_functions['text_short_min'] : $lang_functions['text_min']);
 }
 
-function textbbcode($form,$text,$content="",$hastitle=false, $col_num = 130, $withPreview = false, $compactToolbar = false)
+function textbbcode($form,$text,$content="",$hastitle=false, $col_num = 130, $withPreview = false, $compactToolbar = false, $enableLocalImageUpload = false)
 {
 	global $lang_functions;
 	global $subject, $BASEURL, $CURUSER, $enableattach_attachment;
@@ -865,6 +865,7 @@ function textbbcode($form,$text,$content="",$hastitle=false, $col_num = 130, $wi
 	$btnEditId = "$form-$text-btn-edit";
     $btnPreviewId = "$form-$text-btn-preview";
     $attachmentRowId = "$form-$text-attachment-row";
+    $localImageInputId = "$form-$text-local-image-upload";
     $splitPreviewId = "$form-$text-split-preview";
     $editorLayoutId = "$form-$text-editor-layout";
     $smiliesCellId = "$form-$text-smilies";
@@ -1097,6 +1098,43 @@ function textBBCodePreview() {
     jQuery('#' + btnPreviewId).hide()
     jQuery('#' + btnEditId).show()
 }
+async function uploadLocalContentImages(inputId) {
+    const input = document.getElementById(inputId);
+    const files = Array.from(input.files || []);
+    if (!files.length) {
+        return;
+    }
+
+    const uploadButton = document.querySelector('[data-image-upload-input="' + inputId + '"]');
+    if (uploadButton) {
+        uploadButton.disabled = true;
+    }
+
+    try {
+        for (const file of files) {
+            const formData = new FormData();
+            formData.append('image', file);
+            const response = await fetch('uploadcontentimage.php', {
+                method: 'POST',
+                body: formData,
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json' }
+            });
+            const result = await response.json();
+            if (!response.ok || result.ret !== 0 || !result.data || !result.data.url) {
+                throw new Error(result.msg || 'Image upload failed.');
+            }
+            doInsert('[img]' + result.data.url + '[/img]\n', '', false);
+        }
+    } catch (error) {
+        alert(error.message || 'Image upload failed.');
+    } finally {
+        input.value = '';
+        if (uploadButton) {
+            uploadButton.disabled = false;
+        }
+    }
+}
 function toggleBBCodeSplitPreview() {
     let editor = document.getElementById(textareaId);
     let preview = document.getElementById("<?php echo $splitPreviewId ?>");
@@ -1157,6 +1195,7 @@ function insertMediaBBCode(tag) {
 <style>
 .compact-bbcode-toolbar { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid #d5d5d5; background: #f7f7f7; width: fit-content; }
 .compact-bbcode-toolbar button { width: 28px; height: 26px; padding: 2px; border: 1px solid #ccc; border-radius: 3px; background: #f7f7f7; color: #555; cursor: pointer; }
+.compact-bbcode-toolbar button.bbcode-local-image-upload-for-none { width: auto; min-width: 28px; }
 .compact-bbcode-toolbar button:hover { background: #eee; }
 </style>
 <div class="compact-bbcode-toolbar<?php echo $modeAwareToolbar ? ' bbcode-toolbar-for-none' : '' ?>">
@@ -1175,6 +1214,10 @@ function insertMediaBBCode(tag) {
     <button type="button" name="hide" value="H" title="Hidden text" aria-label="Hidden text" onclick="simpletag('hide')">H</button>
     <button type="button" title="Insert link" aria-label="Insert link" onclick="tag_url('Enter URL','Enter link title','Please enter a URL and title.')">&#128279;</button>
     <button type="button" title="Insert image" aria-label="Insert image" onclick="tag_image('Enter image URL','Please enter an image URL.')">&#128444;</button>
+    <?php if ($enableLocalImageUpload) { ?>
+    <button type="button" class="bbcode-local-image-upload-for-none" data-image-upload-input="<?php echo htmlspecialchars($localImageInputId, ENT_QUOTES, 'UTF-8') ?>" title="Upload screenshot to this server" aria-label="Upload screenshot to this server" onclick="document.getElementById('<?php echo htmlspecialchars($localImageInputId, ENT_QUOTES, 'UTF-8') ?>').click()">&#8679; IMG</button>
+    <input type="file" id="<?php echo htmlspecialchars($localImageInputId, ENT_QUOTES, 'UTF-8') ?>" accept="image/jpeg,image/png,image/gif,image/webp" multiple style="display: none" onchange="uploadLocalContentImages(this.id)">
+    <?php } ?>
     <button type="button" title="Insert YouTube video" aria-label="Insert YouTube video" onclick="insertMediaBBCode('youtube')">YT</button>
     <button type="button" title="Insert video" aria-label="Insert video" onclick="insertMediaBBCode('video')">V</button>
     <button type="button" title="Insert audio" aria-label="Insert audio" onclick="insertMediaBBCode('audio')">A</button>

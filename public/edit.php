@@ -181,8 +181,18 @@ else {
     }
     $modeAwareContentInfo = $allowmove && (int) $sectionmode !== (int) $othermode
         && ((int) $sectionmode === 0 || (int) $othermode === 0);
+    $allowLocalImageUpload = $isNoneMode || ($allowmove && (int) $othermode === 0);
     print("<tr><td id=\"edit-content-info-label\" class=\"rowhead\">" . htmlspecialchars($descriptionLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "<font color=\"red\">*</font></td><td class=\"rowfollow\">");
-	textbbcode("edittorrent","descr",$descriptionValue, false, 130, true, $modeAwareContentInfo ? 'mode' : $isNoneMode);
+	textbbcode(
+	    "edittorrent",
+	    "descr",
+	    $descriptionValue,
+	    false,
+	    130,
+	    true,
+	    $modeAwareContentInfo ? 'mode' : $isNoneMode,
+	    $allowLocalImageUpload
+    );
     print('<br><small class="text-muted">For screenshots, use a direct image file URL (for example, https://i.ibb.co/.../image.jpg), not an image-hosting page URL.</small>');
 	print("</td></tr>");
 
@@ -451,6 +461,7 @@ function updateContentInfoMode(mode) {
     jQuery("input[name=poster_source]").closest("tr").toggle(isNone);
     jQuery(".bbcode-toolbar-for-none").toggle(isNone);
     jQuery(".bbcode-toolbar-for-chd").toggle(!isNone);
+    jQuery(".bbcode-local-image-upload-for-none").toggle(isNone);
     jQuery("#edittorrent-descr-attachment-row").toggle(!isNone);
     const editorLayout = document.getElementById("edittorrent-descr-editor-layout");
     if (editorLayout) {

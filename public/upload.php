@@ -195,7 +195,16 @@ stdhead($lang_upload['head_upload']);
                 print("<tr><td id=\"content-info-label\" class=\"rowhead\" style='padding: 3px' valign=\"top\">"
                     . htmlspecialchars($descriptionLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
                     . "<font color=\"red\">*</font></td><td class=\"rowfollow\">");
-				textbbcode("upload","descr", $descriptionTemplate, false, 130, true, 'mode');
+				textbbcode(
+				    "upload",
+				    "descr",
+				    $descriptionTemplate,
+				    false,
+				    130,
+				    true,
+				    'mode',
+				    in_array(0, array_unique($uploadModes), true)
+                );
                 print('<br><small class="text-muted">For screenshots, use a direct image file URL (for example, https://i.ibb.co/.../image.jpg), not an image-hosting page URL.</small>');
 				print("</td></tr>\n");
 
@@ -424,6 +433,7 @@ function updateContentInfoMode(mode) {
     jQuery("input[name=poster_source]").closest("tr").toggle(isNone);
     jQuery(".bbcode-toolbar-for-none").toggle(isNone);
     jQuery(".bbcode-toolbar-for-chd").toggle(!isNone);
+    jQuery(".bbcode-local-image-upload-for-none").toggle(isNone);
     jQuery("#upload-descr-attachment-row").toggle(!isNone);
     const editorLayout = document.getElementById("upload-descr-editor-layout");
     if (isNone) {
