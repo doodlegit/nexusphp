@@ -8,7 +8,7 @@ $id = intval($_GET['id'] ?? 0);
 if (!$id)
 	die();
 
-$res = sql_query("SELECT torrents.*, categories.mode as cat_mode, torrent_extras.media_info as technical_info, torrent_extras.descr, torrent_extras.pt_gen, torrent_extras.quality FROM torrents LEFT JOIN categories ON category = categories.id left join torrent_extras on torrents.id = torrent_extras.torrent_id WHERE torrents.id = $id");
+$res = sql_query("SELECT torrents.*, categories.mode as cat_mode, torrent_extras.media_info as technical_info, torrent_extras.descr, torrent_extras.release_details, torrent_extras.pt_gen, torrent_extras.quality FROM torrents LEFT JOIN categories ON category = categories.id left join torrent_extras on torrents.id = torrent_extras.torrent_id WHERE torrents.id = $id");
 $row = mysql_fetch_assoc($res);
 if (!$row) die();
 
@@ -197,6 +197,12 @@ else {
     );
     print('<br><small class="text-muted">For screenshots, use a direct image file URL (for example, https://i.ibb.co/.../image.jpg), not an image-hosting page URL.</small>');
 	print("</td></tr>");
+
+    $releaseDetailsValue = $row['release_details'] ?? '';
+    if (trim((string) $releaseDetailsValue) === '') {
+        $releaseDetailsValue = torrent_release_details_template();
+    }
+    tr('Release Details', torrent_release_details_editor((string) $releaseDetailsValue), 1);
 
     if ($settingMain['enable_technical_info'] == 'yes') {
         tr($lang_functions['text_technical_info'], '<textarea name="technical_info" rows="8" style="width: 99%;">' . $row['technical_info'] . '</textarea><br/>' . $lang_functions['text_technical_info_help_text'], 1);

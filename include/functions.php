@@ -1443,6 +1443,58 @@ foreach ($quickSmilies as $smily) {
 <?php
 }
 
+function torrent_release_details_template(): string
+{
+    return "Distributor:\n"
+        . "Country:\n"
+        . "Director:\n"
+        . "Video Aspect Ratio:\n"
+        . "Subtitles:\n\n"
+        . "Audio:\n\n"
+        . "Comments:\n";
+}
+
+function torrent_release_details_editor(string $content): string
+{
+    $escapedContent = htmlspecialchars($content, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+    return '<div class="compact-bbcode-toolbar" aria-label="Release Details formatting">'
+        . '<button type="button" title="Bold" aria-label="Bold" onclick="releaseDetailsInsert(\'b\')"><b>B</b></button>'
+        . '<button type="button" title="Italic" aria-label="Italic" onclick="releaseDetailsInsert(\'i\')"><i>I</i></button>'
+        . '<button type="button" title="Strikethrough" aria-label="Strikethrough" onclick="releaseDetailsInsert(\'s\')"><s>S</s></button>'
+        . '<button type="button" title="Code" aria-label="Code" onclick="releaseDetailsInsert(\'code\')">&lt;/&gt;</button>'
+        . '<button type="button" title="Quote" aria-label="Quote" onclick="releaseDetailsInsert(\'quote\')">&ldquo;</button>'
+        . '<button type="button" title="List item" aria-label="List item" onclick="releaseDetailsInsert(\'list\')">&bull;</button>'
+        . '<button type="button" title="Insert link" aria-label="Insert link" onclick="releaseDetailsInsert(\'url\')">&#128279;</button>'
+        . '<button type="button" title="Insert image URL" aria-label="Insert image URL" onclick="releaseDetailsInsert(\'img\')">&#128444;</button>'
+        . '</div>'
+        . '<textarea id="release_details" name="release_details" rows="12" style="width: 100%;">'
+        . $escapedContent
+        . '</textarea>'
+        . '<script>'
+        . 'function releaseDetailsInsert(tag) {'
+        . 'const editor = document.getElementById("release_details");'
+        . 'if (!editor) return;'
+        . 'let start = editor.selectionStart, end = editor.selectionEnd;'
+        . 'let open = "[" + tag + "]", close = "[/" + tag + "]";'
+        . 'if (tag === "list") { open = "[*]"; close = ""; }'
+        . 'if (tag === "url" || tag === "img") {'
+        . 'const url = window.prompt("Enter image or link URL", "https://");'
+        . 'if (!url) return;'
+        . 'if (tag === "img") { editor.setRangeText("[img]" + url + "[/img]", start, end, "end"); editor.focus(); return; }'
+        . 'const title = window.prompt("Enter link title", url);'
+        . 'if (title === null) return;'
+        . 'open = "[url=" + url + "]"; close = "[/url]";'
+        . 'editor.setRangeText(title, start, end, "end");'
+        . 'start = editor.selectionStart - title.length; end = editor.selectionStart;'
+        . '}'
+        . 'const selected = editor.value.slice(start, end);'
+        . 'editor.setRangeText(open + selected + close, start, end, "select");'
+        . 'editor.focus();'
+        . '}'
+        . '</script>';
+}
+
 function begin_compose($title = "",$type="new", $body="", $hassubject=true, $subject="", $maxsubjectlength=100){
 	global $lang_functions;
 	if ($title)

@@ -208,6 +208,8 @@ stdhead($lang_upload['head_upload']);
                 print('<br><small class="text-muted">For screenshots, use a direct image file URL (for example, https://i.ibb.co/.../image.jpg), not an image-hosting page URL.</small>');
 				print("</td></tr>\n");
 
+                tr('Release Details', torrent_release_details_editor(torrent_release_details_template()), 1);
+
                 if ($settingMain['enable_technical_info'] == 'yes') {
                     tr($lang_functions['text_technical_info'], '<textarea name="technical_info" rows="8" style="width: 99%;"></textarea><br/>' . $lang_functions['text_technical_info_help_text'], 1);
                 }

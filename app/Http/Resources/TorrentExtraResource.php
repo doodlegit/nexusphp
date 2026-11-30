@@ -16,6 +16,7 @@ class TorrentExtraResource extends JsonResource
     {
         return [
             'descr' => $this->descr,
+            'release_details' => $this->release_details,
             'media_info' => $this->media_info,
             'media_info_summary' => $this->media_info_summary,
             'nfo' => $this->nfo,

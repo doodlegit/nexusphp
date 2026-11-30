@@ -399,6 +399,10 @@ if ($standaloneForumId === 0) {
  */
 $descriptionArr = format_description($descr);
 $cover = get_image_from_description($descriptionArr, true, false);
+$releaseDetails = $_POST['release_details'] ?? '';
+if (!is_string($releaseDetails)) {
+    bark('Invalid Release Details value.');
+}
 $posterSource = $_POST['poster_source'] ?? 'link';
 if ($catmod === 0) {
     if (!is_string($posterSource) || !in_array($posterSource, ['link', 'file'], true)) {
@@ -510,6 +514,7 @@ $insert = [
  */
 $extra = [
     'descr' => $descr,
+    'release_details' => unesc($releaseDetails),
     'media_info' => $_POST['technical_info'] ?? '',
     'nfo' => $nfo,
     'pt_gen' => $ptGen,

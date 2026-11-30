@@ -79,6 +79,11 @@ $extraUpdate['pt_gen'] = $ptGenData !== [] ? $ptGenData : '';
 
 //$updateset[] = "technical_info = " . sqlesc($_POST['technical_info'] ?? '');
 $extraUpdate["media_info"] = $_POST['technical_info'] ?? '';
+$releaseDetails = $_POST['release_details'] ?? '';
+if (!is_string($releaseDetails)) {
+    bark('Invalid Release Details value.');
+}
+$extraUpdate['release_details'] = unesc($releaseDetails);
 $torrentOperationLog = [];
 
 
