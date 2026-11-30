@@ -163,7 +163,7 @@ function print_attachment($dlkey, $enableimage = true, $imageresizer = true, $im
             }
             do_log(sprintf("driver: %s, location: %s, url: %s", $driver, $row['location'], $url));
 			if($imageresizer == true)
-				$onclick = " data-zoomable data-zoom-src=\"".$url."\"";
+				$onclick = " data-zoomable data-zoom-src=\"".$fullUrl."\"";
 			else $onclick = "";
             if ($imageGallery) {
                 $return = formatGalleryImg($url, $row['filename'], "attach" . $id, $fullUrl);
@@ -245,10 +245,22 @@ function formatImg($src, $enableImageResizer, $image_max_width, $image_max_heigh
     if (empty($src)) {
         return "";
     }
+    $fullSrc = getFullSizeImageUrl($src);
+    $fullSrcAttribute = $enableImageResizer && $fullSrc !== $src
+        ? ' data-zoom-src="' . htmlspecialchars($fullSrc, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"'
+        : '';
     return addTempCode("<img style=\"max-width: 100%\" id=\"$imgId\" alt=\"image\" src=\"$src\"" .
         ($enableImageResizer ?
-            " onload=\"Scale(this, $image_max_width, $image_max_height);\" data-zoomable " : "") .
+            " onload=\"Scale(this, $image_max_width, $image_max_height);\" data-zoomable " . $fullSrcAttribute : "") .
         " onerror=\"handleImageError(this, '$src');\" />");
+}
+
+function getFullSizeImageUrl($src) {
+    $srcPath = parse_url($src, PHP_URL_PATH);
+    if (is_string($srcPath) && str_contains($srcPath, '/attachments/') && str_ends_with(strtolower($srcPath), '.thumb.jpg')) {
+        return preg_replace('/\.thumb\.jpg(?=[?#]|$)/i', '', $src, 1);
+    }
+    return $src;
 }
 
 function formatGalleryImg($src, $alt = 'Screenshot', $imgId = '', $fullSrc = '') {
@@ -258,11 +270,7 @@ function formatGalleryImg($src, $alt = 'Screenshot', $imgId = '', $fullSrc = '')
         return "";
     }
     if ($fullSrc === '') {
-        $fullSrc = $src;
-        $srcPath = parse_url($src, PHP_URL_PATH);
-        if (is_string($srcPath) && str_contains($srcPath, '/attachments/') && str_ends_with(strtolower($srcPath), '.thumb.jpg')) {
-            $fullSrc = preg_replace('/\.thumb\.jpg(?=[?#]|$)/i', '', $src, 1);
-        }
+        $fullSrc = getFullSizeImageUrl($src);
     }
     $fullSrc = htmlspecialchars_decode($fullSrc, ENT_QUOTES | ENT_HTML5);
     $fullSrc = filter_src($fullSrc);
