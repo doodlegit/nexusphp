@@ -173,10 +173,12 @@ else {
         tr(nexus_trans('label.torrent.price'), '<input type="number" min="0" name="price" value="'.$row['price'].'" placeholder="'.$pricePlaceholder.'" />&nbsp;&nbsp;' . nexus_trans('label.torrent.price_help', ['tax_factor' => (floatval(get_setting('torrent.tax_factor', 0)) * 100) . '%']), 1);
     }
 
-    $descriptionValue = $row['descr'];
+    $descriptionValue = $row['descr'] ?? '';
     $descriptionLabel = $lang_edit['row_description'];
     if ($isNoneMode) {
-        $descriptionValue = $descriptionTemplateNone;
+        if (trim((string) $descriptionValue) === '') {
+            $descriptionValue = $descriptionTemplateNone;
+        }
         $descriptionLabel = 'Content Info';
     }
     $modeAwareContentInfo = $allowmove && (int) $sectionmode !== (int) $othermode
