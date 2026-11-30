@@ -141,7 +141,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') ==
 stdhead('Donations');
 begin_main_frame();
 print('<h2>Order VIP account</h2>');
-print('<p class="text">30 Days &mdash; 30 USD<br>Lifetime &mdash; 250 USD</p>');
 
 if ($orderResult !== null) {
     print('<p class="text">Account request recorded for <b>' . $escape($orderResult['username']) . '</b>. No email verification is required; staff must approve the account after checking your payment.</p>');
