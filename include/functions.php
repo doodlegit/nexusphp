@@ -250,6 +250,7 @@ function formatImg($src, $enableImageResizer, $image_max_width, $image_max_heigh
 
 function formatGalleryImg($src, $alt = 'Screenshot', $imgId = '') {
     $src = htmlspecialchars_decode($src, ENT_QUOTES | ENT_HTML5);
+    $src = preg_replace('~^https?://i\.ibb\.co\.com/~i', 'https://i.ibb.co/', trim($src));
     $src = filter_src($src);
     if (empty($src)) {
         return "";
