@@ -23,7 +23,7 @@ cur_user_check () ;
 stdhead($lang_login['head_login']);
 ?>
 <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 8px 0">
-    <a href="donations.php"><img src="https://i.ibb.co/MyPZC0yL/Duck-ai-image-2026-11-30-00-21.gif" alt="Order VIP account" style="display: block; width: min(100%, 320px); height: auto"></a>
+    <a href="donations.php"><img src="https://i.ibb.co/MyPZC0yL/Duck-ai-image-2026-11-30-00-21.gif" alt="Order VIP account" width="92" height="26" style="display: block; max-width: 100%; object-fit: fill"></a>
 </div>
 <?php
 
