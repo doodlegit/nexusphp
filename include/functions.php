@@ -152,18 +152,21 @@ function print_attachment($dlkey, $enableimage = true, $imageresizer = true, $im
             if ($driver == "local") {
                 if ($row['thumb'] == 1){
                     $url = $httpdirectory_attachment."/".$row['location'].".thumb.jpg";
+                    $fullUrl = $httpdirectory_attachment."/".$row['location'];
                 } else {
                     $url = $httpdirectory_attachment."/".$row['location'];
+                    $fullUrl = $url;
                 }
             } else {
                 $url = \Nexus\Attachment\Storage::getDriver($driver)->getImageUrl($row['location']);
+                $fullUrl = $url;
             }
             do_log(sprintf("driver: %s, location: %s, url: %s", $driver, $row['location'], $url));
 			if($imageresizer == true)
 				$onclick = " data-zoomable data-zoom-src=\"".$url."\"";
 			else $onclick = "";
             if ($imageGallery) {
-                $return = formatGalleryImg($url, $row['filename'], "attach" . $id);
+                $return = formatGalleryImg($url, $row['filename'], "attach" . $id, $fullUrl);
             } else {
 			    $return = "<img id=\"attach".$id."\" style=\"max-width: 700px\" alt=\"".htmlspecialchars($row['filename'])."\" src=\"".$url."\"". $onclick .  " onmouseover=\"domTT_activate(this, event, 'content', '".htmlspecialchars("<strong>".nexus_trans('attachment.size')."</strong>: ".mksize($row['filesize'])."<br />".gettime($row['added']))."', 'styleClass', 'attach', 'x', findPosition(this)[0], 'y', findPosition(this)[1]-58);\" />";
             }
@@ -248,19 +251,33 @@ function formatImg($src, $enableImageResizer, $image_max_width, $image_max_heigh
         " onerror=\"handleImageError(this, '$src');\" />");
 }
 
-function formatGalleryImg($src, $alt = 'Screenshot', $imgId = '') {
+function formatGalleryImg($src, $alt = 'Screenshot', $imgId = '', $fullSrc = '') {
     $src = htmlspecialchars_decode($src, ENT_QUOTES | ENT_HTML5);
     $src = filter_src($src);
     if (empty($src)) {
         return "";
     }
+    if ($fullSrc === '') {
+        $fullSrc = $src;
+        $srcPath = parse_url($src, PHP_URL_PATH);
+        if (is_string($srcPath) && str_contains($srcPath, '/attachments/') && str_ends_with(strtolower($srcPath), '.thumb.jpg')) {
+            $fullSrc = preg_replace('/\.thumb\.jpg(?=[?#]|$)/i', '', $src, 1);
+        }
+    }
+    $fullSrc = htmlspecialchars_decode($fullSrc, ENT_QUOTES | ENT_HTML5);
+    $fullSrc = filter_src($fullSrc);
+    if (empty($fullSrc)) {
+        return "";
+    }
     $escapedSrc = htmlspecialchars($src, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $escapedFullSrc = htmlspecialchars($fullSrc, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $escapedAlt = htmlspecialchars($alt, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $escapedId = htmlspecialchars($imgId, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     return addTempCode(
         '<span class="torrent-screenshot-thumbnail" style="display: inline-block; margin: 4px; vertical-align: top;">'
         . '<img' . ($escapedId !== '' ? ' id="' . $escapedId . '"' : '')
         . ' src="' . $escapedSrc . '" alt="' . $escapedAlt . '"'
+        . ' data-full-src="' . $escapedFullSrc . '"'
         . ' style="display: block !important; width: 220px !important; height: 125px !important; max-width: 100% !important; object-fit: cover; cursor: zoom-in;"'
         . ' onclick="Preview(this);" />'
         . '</span>'
