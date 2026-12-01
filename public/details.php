@@ -392,6 +392,7 @@ JS;
         /**************end custom fields****************/
 
         $isNoneCategory = (int) $row['search_box_id'] === 0;
+        $posterHtml = '';
         if ($isNoneCategory && !empty($row['cover'])) {
             $posterUrl = trim((string) $row['cover']);
             $posterScheme = strtolower((string) parse_url($posterUrl, PHP_URL_SCHEME));
@@ -399,8 +400,7 @@ JS;
                 $posterUrl = filter_src($posterUrl);
                 if ($posterUrl !== '') {
                     $posterHtml = '<img src="' . htmlspecialchars($posterUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-                        . '" alt="Poster" style="max-width: 260px; max-height: 390px; object-fit: contain; cursor: zoom-in;" onclick="Preview(this);" />';
-                    tr('Poster', $posterHtml, 1);
+                        . '" alt="Poster" style="display: block; max-width: 100%; max-height: 390px; object-fit: contain; cursor: zoom-in;" onclick="Preview(this);" />';
                 }
             }
         }
@@ -424,9 +424,18 @@ JS;
             $desc = apply_filter('torrent_detail_description', $desc, $row['id'], $CURUSER['id']);
             tr("<a href=\"javascript: klappe_news('descr')\"><span class=\"nowrap\"><img class=\"minus\" src=\"pic/trans.gif\" alt=\"Show/Hide\" id=\"picdescr\" title=\"".($lang_details['title_show_or_hide'] ?? '')."\" /> Content Info</span></a>", "<div id='kdescr'>".($Advertisement->enable_ad() && $torrentdetailad ? "<div align=\"left\" style=\"margin-bottom: 10px\" id=\"\">".$torrentdetailad[0]."</div>" : "").$desc."</div>", 1);
 		}
-        if (!empty($row['release_details'])) {
-            $releaseDetailsHtml = format_comment($row['release_details'], true, false, true, true, 700);
-            tr('Release Details', $releaseDetailsHtml, true);
+
+        if ($posterHtml !== '' || !empty($row['release_details'])) {
+		    $releaseDetailsHtml = format_comment((string) ($row['release_details'] ?? ''), true, false, true, true, 700);
+            $releaseDetailsContent = '<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px;">';
+            if ($posterHtml !== '') {
+                $releaseDetailsContent .= '<div style="flex: 0 1 260px;">' . $posterHtml . '</div>';
+            }
+            if ($releaseDetailsHtml !== '') {
+                $releaseDetailsContent .= '<div style="flex: 1 1 320px; min-width: 0;">' . $releaseDetailsHtml . '</div>';
+            }
+            $releaseDetailsContent .= '</div>';
+            tr('Release Details', $releaseDetailsContent, true);
         }
 
         //technical info
