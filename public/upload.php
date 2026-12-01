@@ -99,6 +99,146 @@ foreach (array_unique($uploadModes) as $uploadMode) {
 }
 stdhead($lang_upload['head_upload']);
 ?>
+<style>
+#upload-guidelines-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, .72);
+}
+#upload-guidelines-dialog {
+    width: min(900px, 100%);
+    max-height: 90vh;
+    overflow: auto;
+    padding: 24px;
+    border-radius: 6px;
+    background: #fff;
+    color: #222;
+    text-align: left;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, .4);
+}
+#upload-guidelines-dialog h2 {
+    margin: 0 0 16px;
+    color: #a00000;
+}
+#upload-guidelines-dialog h3 {
+    margin: 24px 0 8px;
+    color: #a00000;
+}
+#upload-guidelines-dialog p,
+#upload-guidelines-dialog li {
+    line-height: 1.5;
+}
+#upload-guidelines-dialog li {
+    margin-bottom: 8px;
+}
+#upload-guidelines-actions {
+    position: sticky;
+    bottom: -24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 20px -24px -24px;
+    padding: 14px 24px;
+    border-top: 1px solid #ccc;
+    background: #fff;
+}
+#upload-guidelines-actions label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+#upload-guidelines-continue:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+}
+</style>
+<div id="upload-guidelines-overlay">
+    <section id="upload-guidelines-dialog" role="dialog" aria-modal="true" aria-labelledby="upload-guidelines-title" tabindex="-1">
+        <h2 id="upload-guidelines-title">Upload Guide</h2>
+        <h3>Content Info</h3>
+        <p>During the upload process, we utilize parsers to automatically import information from websites for titles with IMDb or MAL listings. If this information is not available for your upload, please enter it manually. The process of automatically filling in information is straightforward and can be followed as outlined below.</p>
+        <p><strong>Parsing the movie info:</strong></p>
+        <ol>
+            <li>Find the link for IMDb or MAL in the Internet search, notice it.</li>
+            <li>Depending on your choice on the upload page of 'Feature kind: Animation or Cinema' will be presented with either 'IMDB URL' or 'MAL URL' entry field.</li>
+            <li>Enter saved web address in the entry field.</li>
+            <li>That's it, you are all set.</li>
+        </ol>
+        <ol>
+            <li>If you want to include any screenshots in your description, use '⇧ IMG' from toolbar to upload directly, or you must link to the full resolution image files .jpg, .png etc. (go to hoster link, open image, right click on image, copy image address).</li>
+            <li>Place no more than 3 image links on 1 line, separate by 'space', for second row of 3 images, start new line.</li>
+            <li>Avoid more than 6 images, unless necessary, because torrent listing page loads together with images and many hosting services are rather slow. Use image hosting companies that allow direct image linking and have good loading speed.</li>
+        </ol>
+        <p>Extra comments/movie information that overflows 'Release Details' can be posted here (after screenshots, if any).</p>
+
+        <h3>Release Details</h3>
+        <p><strong>Distributor............:</strong> Company that adopted/selling movie and country code (US, JP, UK etc)</p>
+        <p><strong>Country................:</strong> Country where the movie was made (not sold, main production country)</p>
+        <p><strong>Director...............:</strong> Person(s) who directed the feature</p>
+        <p><strong>Resolution.............:</strong> 480i/576i/1080i/1080p etc</p>
+        <p><strong>Video Aspect Ratio.....:</strong> 4:3/16:9/1.85:1/2.39:1/2.76:1 etc</p>
+        <p><strong>Subtitles..............:</strong> Language (entire name), prepend custom if so, if no subtitles put 'none'</p>
+        <p><strong>Audio:</strong></p>
+        <p>Use 'bullets' before each line, start your entry after * and space, that will result in the 'bullet' before entry.</p>
+        <ul>
+            <li>Language 1 Format number of channels</li>
+            <li>Language 2 Format number of channels</li>
+            <li>Custom Language Format number of channels</li>
+        </ul>
+        <p><strong>Comments:</strong></p>
+        <p>You can put here the credits to the original uploader, mention any details or deviation of the release, source of custom video, subtitles or audio. Post here any limitations on redistribution, ripping, transcoding, etc. Post link to relevant resourse. If no comments write 'none'.</p>
+
+        <div id="upload-guidelines-actions">
+            <label><input type="checkbox" id="upload-guidelines-acknowledge"> I have read and understand these upload instructions.</label>
+            <label><input type="checkbox" id="upload-guidelines-remember"> Remember this on this browser for future uploads.</label>
+            <button type="button" class="btn" id="upload-guidelines-continue" disabled>I Understand - Continue</button>
+        </div>
+    </section>
+</div>
+<script>
+(function () {
+    const overlay = document.getElementById('upload-guidelines-overlay');
+    const dialog = document.getElementById('upload-guidelines-dialog');
+    const acknowledge = document.getElementById('upload-guidelines-acknowledge');
+    const remember = document.getElementById('upload-guidelines-remember');
+    const continueButton = document.getElementById('upload-guidelines-continue');
+    const storageKey = 'nexus-upload-guidelines-understood';
+
+    try {
+        if (window.localStorage.getItem(storageKey) === '1') {
+            return;
+        }
+    } catch (error) {
+        console.warn('Unable to read saved upload guide preference.', error);
+    }
+
+    overlay.style.display = 'flex';
+    dialog.focus();
+    acknowledge.addEventListener('change', function () {
+        continueButton.disabled = !acknowledge.checked;
+    });
+    continueButton.addEventListener('click', function () {
+        if (!acknowledge.checked) {
+            return;
+        }
+        if (remember.checked) {
+            try {
+                window.localStorage.setItem(storageKey, '1');
+            } catch (error) {
+                console.warn('Unable to save upload guide preference.', error);
+            }
+        }
+        overlay.style.display = 'none';
+    });
+})();
+</script>
 	<form id="compose" enctype="multipart/form-data" action="takeupload.php" method="post" name="upload">
             <?php if ($standaloneForumId > 0) { ?>
             <input type="hidden" name="standalone_forum_id" value="<?php echo $standaloneForumId ?>">
