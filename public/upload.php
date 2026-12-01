@@ -210,9 +210,10 @@ stdhead($lang_upload['head_upload']);
     const remember = document.getElementById('upload-guidelines-remember');
     const continueButton = document.getElementById('upload-guidelines-continue');
     const storageKey = 'nexus-upload-guidelines-understood';
+    const openedFromForum = <?php echo $standaloneForumId > 0 ? 'true' : 'false' ?>;
 
     try {
-        if (window.localStorage.getItem(storageKey) === '1') {
+        if (!openedFromForum && window.localStorage.getItem(storageKey) === '1') {
             return;
         }
     } catch (error) {
