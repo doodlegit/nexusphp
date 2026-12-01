@@ -14,14 +14,23 @@ $wallets = [
         'name' => 'Litecoin (LTC)',
         'address' => 'ltc1q48zfgvtc0f0sjkkw5ndvd5n4aqz0qansstx8ac',
         'uri' => 'litecoin:',
+        'setting' => 'misc.donation_litecoin_qr',
     ],
     'XMR' => [
         'name' => 'Monero (XMR)',
         'address' => '49Jjbyvf8ECY3bL72JGrcKaCuGQhW8msoe8sHdfrJtmU4CRVEgW5FMYGiSPmJ1WYUW4rf12MBMqsKCHYAH9fSb9rQziw5oL',
         'uri' => 'monero:',
+        'setting' => 'misc.donation_monero_qr',
     ],
 ];
 $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+$qrImages = [];
+foreach ($wallets as $coin => $wallet) {
+    $path = \App\Models\Setting::getByName($wallet['setting']);
+    if (is_string($path) && $path !== '' && \Illuminate\Support\Facades\Storage::disk('public')->exists($path)) {
+        $qrImages[$coin] = \Illuminate\Support\Facades\Storage::disk('public')->url($path);
+    }
+}
 $orderResult = null;
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'order') {
@@ -146,8 +155,13 @@ if ($orderResult !== null) {
     print('<p class="text">Account request recorded for <b>' . $escape($orderResult['username']) . '</b>. No email verification is required; staff must approve the account after checking your payment.</p>');
     print('<h3>Send payment to one of these addresses</h3>');
     print('<p class="text">Selected plan: ' . ($orderResult['plan'] === '30days' ? '30 Days (30 USD)' : 'Lifetime (250 USD)') . '</p>');
-    foreach ($wallets as $wallet) {
-        print('<p class="text"><b>' . $escape($wallet['name']) . ':</b> <a href="' . $escape($wallet['uri'] . $wallet['address']) . '">' . $escape($wallet['address']) . '</a></p>');
+    foreach ($wallets as $coin => $wallet) {
+        print('<div class="text" style="margin:16px 0">');
+        print('<p><b>' . $escape($wallet['name']) . ':</b> <a href="' . $escape($wallet['uri'] . $wallet['address']) . '" style="overflow-wrap:anywhere">' . $escape($wallet['address']) . '</a></p>');
+        if (isset($qrImages[$coin])) {
+            print('<p><img src="' . $escape($qrImages[$coin]) . '" alt="' . $escape($wallet['name']) . ' QR code" style="max-width:220px;width:100%;height:auto"></p>');
+        }
+        print('</div>');
     }
     print('<p><a href="login.php">Back to login</a></p>');
 } elseif (!empty($reportSubmitted)) {
