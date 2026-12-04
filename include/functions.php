@@ -1495,6 +1495,39 @@ function torrent_release_details_editor(string $content): string
         . '</script>';
 }
 
+function get_donation_qr_image_url(string $settingName): ?string
+{
+    $storedValue = \App\Models\Setting::getByName($settingName);
+    $storedPaths = [];
+    if (is_string($storedValue)) {
+        $storedPaths[] = $storedValue;
+    } elseif (is_array($storedValue)) {
+        $iterator = new \RecursiveIteratorIterator(new \RecursiveArrayIterator($storedValue));
+        foreach ($iterator as $value) {
+            if (is_string($value)) {
+                $storedPaths[] = $value;
+            }
+        }
+    }
+
+    $disk = \Illuminate\Support\Facades\Storage::disk('public');
+    foreach ($storedPaths as $path) {
+        $path = trim($path);
+        if ($path === '') {
+            continue;
+        }
+        if (str_starts_with($path, 'storage/')) {
+            $path = substr($path, strlen('storage/'));
+        }
+        if ($disk->exists($path)) {
+            return $disk->url($path);
+        }
+        do_log(sprintf('[DONATION_QR_NOT_FOUND] Setting %s points to missing public file: %s', $settingName, $path), 'error');
+    }
+
+    return null;
+}
+
 function begin_compose($title = "",$type="new", $body="", $hassubject=true, $subject="", $maxsubjectlength=100){
 	global $lang_functions;
 	if ($title)

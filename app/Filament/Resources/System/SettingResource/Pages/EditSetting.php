@@ -209,24 +209,60 @@ class EditSetting extends Page implements HasForms
         $tabs[] = Tab::make('Donations')
             ->id('donations')
             ->schema([
-                FileUpload::make('misc.donation_monero_qr')
-                    ->label('Monero QR code')
-                    ->image()
-                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
-                    ->disk('public')
-                    ->directory('donation')
-                    ->visibility('public')
-                    ->maxSize(2048),
-                FileUpload::make('misc.donation_litecoin_qr')
-                    ->label('Litecoin QR code')
-                    ->image()
-                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
-                    ->disk('public')
-                    ->directory('donation')
-                    ->visibility('public')
-                    ->maxSize(2048),
+                Section::make('Donate')
+                    ->schema([
+                        TextInput::make('misc.donation_monero_address')
+                            ->label('Monero address')
+                            ->default('49Jjbyvf8ECY3bL72JGrcKaCuGQhW8msoe8sHdfrJtmU4CRVEgW5FMYGiSPmJ1WYUW4rf12MBMqsKCHYAH9fSb9rQziw5oL'),
+                        FileUpload::make('misc.donation_monero_qr')
+                            ->label('Monero QR code')
+                            ->image()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                            ->disk('public')
+                            ->directory('donation/donate')
+                            ->visibility('public')
+                            ->maxSize(2048),
+                        TextInput::make('misc.donation_litecoin_address')
+                            ->label('Litecoin address')
+                            ->default('ltc1q48zfgvtc0f0sjkkw5ndvd5n4aqz0qansstx8ac'),
+                        FileUpload::make('misc.donation_litecoin_qr')
+                            ->label('Litecoin QR code')
+                            ->image()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                            ->disk('public')
+                            ->directory('donation/donate')
+                            ->visibility('public')
+                            ->maxSize(2048),
+                    ])
+                    ->columns(2),
+                Section::make('VIP')
+                    ->schema([
+                        TextInput::make('misc.vip_monero_address')
+                            ->label('Monero address')
+                            ->default('49Jjbyvf8ECY3bL72JGrcKaCuGQhW8msoe8sHdfrJtmU4CRVEgW5FMYGiSPmJ1WYUW4rf12MBMqsKCHYAH9fSb9rQziw5oL'),
+                        FileUpload::make('misc.vip_monero_qr')
+                            ->label('Monero QR code')
+                            ->image()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                            ->disk('public')
+                            ->directory('donation/vip')
+                            ->visibility('public')
+                            ->maxSize(2048),
+                        TextInput::make('misc.vip_litecoin_address')
+                            ->label('Litecoin address')
+                            ->default('ltc1q48zfgvtc0f0sjkkw5ndvd5n4aqz0qansstx8ac'),
+                        FileUpload::make('misc.vip_litecoin_qr')
+                            ->label('Litecoin QR code')
+                            ->image()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                            ->disk('public')
+                            ->directory('donation/vip')
+                            ->visibility('public')
+                            ->maxSize(2048),
+                    ])
+                    ->columns(2),
             ])
-            ->columns(2);
+            ->columns(1);
 
         $tabs[] = Tab::make(__('label.setting.system.tab_header'))
             ->id('system')

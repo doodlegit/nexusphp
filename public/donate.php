@@ -18,22 +18,35 @@ $wallets = [
         'name' => 'Monero',
         'address' => '49Jjbyvf8ECY3bL72JGrcKaCuGQhW8msoe8sHdfrJtmU4CRVEgW5FMYGiSPmJ1WYUW4rf12MBMqsKCHYAH9fSb9rQziw5oL',
         'uri' => 'monero:',
+        'address_setting' => 'misc.donation_monero_address',
         'setting' => 'misc.donation_monero_qr',
     ],
     'LTC' => [
         'name' => 'Litecoin',
         'address' => 'ltc1q48zfgvtc0f0sjkkw5ndvd5n4aqz0qansstx8ac',
         'uri' => 'litecoin:',
+        'address_setting' => 'misc.donation_litecoin_address',
         'setting' => 'misc.donation_litecoin_qr',
     ],
 ];
 
+$resolveWalletAddress = static function (array $wallet): string {
+    $configuredAddress = \App\Models\Setting::getByName($wallet['address_setting']);
+    return is_string($configuredAddress) && trim($configuredAddress) !== ''
+        ? trim($configuredAddress)
+        : $wallet['address'];
+};
+foreach ($wallets as &$wallet) {
+    $wallet['address'] = $resolveWalletAddress($wallet);
+}
+unset($wallet);
+
 $custom = trim((string) \App\Models\Setting::getByName('misc.donation_custom'));
 $qrImages = [];
 foreach ($wallets as $coin => $wallet) {
-    $path = \App\Models\Setting::getByName($wallet['setting']);
-    if (is_string($path) && $path !== '' && \Illuminate\Support\Facades\Storage::disk('public')->exists($path)) {
-        $qrImages[$coin] = \Illuminate\Support\Facades\Storage::disk('public')->url($path);
+    $qrImageUrl = get_donation_qr_image_url($wallet['setting']);
+    if ($qrImageUrl !== null) {
+        $qrImages[$coin] = $qrImageUrl;
     }
 }
 $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
