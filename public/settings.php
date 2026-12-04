@@ -21,7 +21,7 @@ function yesorno($title, $name, $value, $note="")
 }
 
 $action = isset($_POST['action']) ? $_POST['action'] : 'showmenu';
-$allowed_actions = array('basicsettings','mainsettings','smtpsettings','securitysettings','authoritysettings','tweaksettings', 'botsettings','codesettings','bonussettings','accountsettings','torrentsettings', 'attachmentsettings', 'advertisementsettings', 'savesettings_basic', 'savesettings_main','savesettings_smtp','savesettings_security','savesettings_authority','savesettings_tweak','savesettings_bot','savesettings_code','savesettings_bonus', 'savesettings_account','savesettings_torrent', 'savesettings_attachment', 'savesettings_advertisement', 'showmenu', 'miscsettings', 'savesettings_misc');
+$allowed_actions = array('basicsettings','mainsettings','smtpsettings','securitysettings','authoritysettings','tweaksettings', 'botsettings','codesettings','bonussettings','accountsettings','torrentsettings', 'attachmentsettings', 'advertisementsettings', 'savesettings_basic', 'savesettings_main','savesettings_smtp','savesettings_security','savesettings_authority','savesettings_tweak','savesettings_bot','savesettings_code','savesettings_bonus', 'savesettings_account','savesettings_torrent', 'savesettings_attachment','savesettings_advertisement', 'showmenu', 'miscsettings', 'savesettings_misc', 'donationsettings', 'savesettings_donations');
 if (!in_array($action, $allowed_actions))
 $action = 'showmenu';
 $notice = "<h1 align=\"center\"><a class=\"faqlink\" href=\"settings.php\">".$lang_settings['text_website_settings']."</a></h1><table cellspacing=\"0\" cellpadding=\"10\" width=\"97%\"><tr><td colspan=\"2\" style='padding: 10px; background: black' align=\"center\">
@@ -304,6 +304,88 @@ elseif ($action == 'savesettings_misc')
     saveSetting('misc', $data, 'no');
     $actiontime = date("F j, Y, g:i a");
     write_log("Misc settings updated by {$CURUSER['username']}. $actiontime",'mod');
+    go_back();
+}
+elseif ($action == 'savesettings_donations')
+{
+    $validConfig = [
+        'donation_monero_address',
+        'donation_litecoin_address',
+        'vip_monero_address',
+        'vip_litecoin_address',
+    ];
+    foreach ($validConfig as $config) {
+        if (!array_key_exists($config, $_POST) || !is_string($_POST[$config])) {
+            stderr($lang_settings['std_error'], 'Donation settings were not submitted correctly. Please reload the form and try again.', false);
+        }
+    }
+    GetVar($validConfig);
+    $data = [];
+    foreach ($validConfig as $config) {
+        $value = $$config ?? '';
+        if (!is_string($value) || strlen(trim($value)) > 255) {
+            stderr($lang_settings['std_error'], 'Donation addresses must be text no longer than 255 characters.', false);
+        }
+        $data[$config] = trim($value);
+    }
+
+    $existingMiscSettings = \App\Models\Setting::getByWhereRaw("name like 'misc.%'")['misc'] ?? [];
+    $qrUploads = [
+        'donation_monero_qr_file' => ['setting' => 'donation_monero_qr', 'directory' => 'donate', 'coin' => 'monero'],
+        'donation_litecoin_qr_file' => ['setting' => 'donation_litecoin_qr', 'directory' => 'donate', 'coin' => 'litecoin'],
+        'vip_monero_qr_file' => ['setting' => 'vip_monero_qr', 'directory' => 'vip', 'coin' => 'monero'],
+        'vip_litecoin_qr_file' => ['setting' => 'vip_litecoin_qr', 'directory' => 'vip', 'coin' => 'litecoin'],
+    ];
+    foreach ($qrUploads as $fieldName => $uploadConfig) {
+        $data[$uploadConfig['setting']] = $existingMiscSettings[$uploadConfig['setting']] ?? '';
+        $upload = $_FILES[$fieldName] ?? null;
+        if (!is_array($upload) || (int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            continue;
+        }
+        if (
+            (int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK
+            || !isset($upload['tmp_name'], $upload['size'])
+            || !is_string($upload['tmp_name'])
+            || (int) $upload['size'] < 1
+            || (int) $upload['size'] > 2 * 1024 * 1024
+            || !is_uploaded_file($upload['tmp_name'])
+        ) {
+            stderr($lang_settings['std_error'], 'QR images must be valid uploads no larger than 2 MB.', false);
+        }
+
+        $imageInfo = getimagesize($upload['tmp_name']);
+        $extensions = [
+            IMAGETYPE_JPEG => 'jpg',
+            IMAGETYPE_PNG => 'png',
+            IMAGETYPE_WEBP => 'webp',
+        ];
+        $imageType = is_array($imageInfo) ? ($imageInfo[2] ?? null) : null;
+        if (!isset($extensions[$imageType])) {
+            stderr($lang_settings['std_error'], 'QR images must be JPEG, PNG, or WebP files.', false);
+        }
+
+        $relativeDirectory = 'storage/app/public/donation/' . $uploadConfig['directory'];
+        $absoluteDirectory = rtrim(ROOT_PATH, '/\\') . DIRECTORY_SEPARATOR
+            . str_replace('/', DIRECTORY_SEPARATOR, $relativeDirectory);
+        if (!is_dir($absoluteDirectory) && !mkdir($absoluteDirectory, 0755, true) && !is_dir($absoluteDirectory)) {
+            stderr($lang_settings['std_error'], 'The QR image directory could not be created.', false);
+        }
+        if (!is_writable($absoluteDirectory)) {
+            stderr($lang_settings['std_error'], 'The QR image directory is not writable.', false);
+        }
+
+        $filename = 'qr-' . $uploadConfig['coin'] . '-' . bin2hex(random_bytes(16)) . '.' . $extensions[$imageType];
+        $absolutePath = $absoluteDirectory . DIRECTORY_SEPARATOR . $filename;
+        if (!move_uploaded_file($upload['tmp_name'], $absolutePath)) {
+            stderr($lang_settings['std_error'], 'The QR image could not be saved.', false);
+        }
+        $data[$uploadConfig['setting']] = 'donation/' . $uploadConfig['directory'] . '/' . $filename;
+    }
+
+    stdhead('Save Donation Settings');
+    saveSetting('misc', $data, 'no');
+    $actiontime = date("F j, Y, g:i a");
+    write_log("Donation settings updated by {$CURUSER['username']}. $actiontime", 'mod');
     go_back();
 }
 elseif ($action == 'tweaksettings')		// tweak settings
@@ -963,6 +1045,69 @@ elseif ($action == 'miscsettings')
 	tr($lang_settings['row_save_settings'],"<input type='submit' name='save' value='".$lang_settings['submit_save_settings']."'>", 1);
     print ("</form>");
 }
+elseif ($action == 'donationsettings')
+{
+    $result = \App\Models\Setting::getByWhereRaw("name like 'misc.%'");
+    $misc = $result['misc'] ?? [];
+    stdhead('Donation Settings');
+    print($notice);
+    print("<form method='post' enctype='multipart/form-data' action='" . htmlspecialchars($_SERVER["SCRIPT_NAME"], ENT_QUOTES, 'UTF-8') . "'>");
+    print("<input type='hidden' name='action' value='savesettings_donations'>");
+    print("<input type='hidden' name='MAX_FILE_SIZE' value='2097152'>");
+
+    $walletSettings = [
+        'Donate' => [
+            'monero' => [
+                'label' => 'Monero',
+                'address' => 'donation_monero_address',
+                'qr' => 'donation_monero_qr',
+                'default' => '49Jjbyvf8ECY3bL72JGrcKaCuGQhW8msoe8sHdfrJtmU4CRVEgW5FMYGiSPmJ1WYUW4rf12MBMqsKCHYAH9fSb9rQziw5oL',
+            ],
+            'litecoin' => [
+                'label' => 'Litecoin',
+                'address' => 'donation_litecoin_address',
+                'qr' => 'donation_litecoin_qr',
+                'default' => 'ltc1q48zfgvtc0f0sjkkw5ndvd5n4aqz0qansstx8ac',
+            ],
+        ],
+        'VIP' => [
+            'monero' => [
+                'label' => 'Monero',
+                'address' => 'vip_monero_address',
+                'qr' => 'vip_monero_qr',
+                'default' => '49Jjbyvf8ECY3bL72JGrcKaCuGQhW8msoe8sHdfrJtmU4CRVEgW5FMYGiSPmJ1WYUW4rf12MBMqsKCHYAH9fSb9rQziw5oL',
+            ],
+            'litecoin' => [
+                'label' => 'Litecoin',
+                'address' => 'vip_litecoin_address',
+                'qr' => 'vip_litecoin_qr',
+                'default' => 'ltc1q48zfgvtc0f0sjkkw5ndvd5n4aqz0qansstx8ac',
+            ],
+        ],
+    ];
+    foreach ($walletSettings as $sectionName => $coins) {
+        $sectionHtml = '<fieldset style="margin:12px 0;padding:12px"><legend><b>' . htmlspecialchars($sectionName, ENT_QUOTES, 'UTF-8') . '</b></legend>';
+        foreach ($coins as $coin => $walletSetting) {
+            $addressValue = $misc[$walletSetting['address']] ?? $walletSetting['default'];
+            $addressValue = is_string($addressValue) ? $addressValue : $walletSetting['default'];
+            $sectionHtml .= '<fieldset style="margin:8px 0;padding:10px"><legend>' . htmlspecialchars($walletSetting['label'], ENT_QUOTES, 'UTF-8') . '</legend>'
+                . '<label>Crypto address<br><input type="text" name="' . htmlspecialchars($walletSetting['address'], ENT_QUOTES, 'UTF-8')
+                . '" maxlength="255" style="width:100%;max-width:700px" value="' . htmlspecialchars($addressValue, ENT_QUOTES, 'UTF-8') . '"></label><br>'
+                . '<label>QR code (JPEG, PNG, or WebP; max 2 MB)<br><input type="file" name="' . htmlspecialchars($sectionName === 'VIP' ? 'vip_' . $coin . '_qr_file' : 'donation_' . $coin . '_qr_file', ENT_QUOTES, 'UTF-8')
+                . '" accept="image/jpeg,image/png,image/webp"></label>';
+            $qrUrl = get_donation_qr_image_url('misc.' . $walletSetting['qr']);
+            if ($qrUrl !== null) {
+                $sectionHtml .= '<p><img src="' . htmlspecialchars($qrUrl, ENT_QUOTES, 'UTF-8') . '" alt="Current '
+                    . htmlspecialchars($walletSetting['label'], ENT_QUOTES, 'UTF-8') . ' QR code" style="max-width:160px;max-height:160px">'
+                    . '<br><small>Current QR image</small></p>';
+            }
+            $sectionHtml .= '</fieldset>';
+        }
+        tr($sectionName, $sectionHtml . '</fieldset>', 1);
+    }
+    tr($lang_settings['row_save_settings'], "<input type='submit' name='save' value='" . htmlspecialchars($lang_settings['submit_save_settings'], ENT_QUOTES, 'UTF-8') . "'>", 1);
+    print("</form>");
+}
 elseif ($action == 'showmenu')	// settings main page
 {
 	stdhead($lang_settings['head_website_settings']);
@@ -979,6 +1124,7 @@ elseif ($action == 'showmenu')	// settings main page
 	tr($lang_settings['row_attachment_settings'], "<form method='post' action='".$_SERVER["SCRIPT_NAME"]."'><input type='hidden' name='action' value='attachmentsettings'><input type='submit' value=\"".$lang_settings['submit_attachment_settings']."\"> ".$lang_settings['text_attachment_settings_note']."</form>", 1);
 	tr($lang_settings['row_advertisement_settings'], "<form method='post' action='".$_SERVER["SCRIPT_NAME"]."'><input type='hidden' name='action' value='advertisementsettings'><input type='submit' value=\"".$lang_settings['submit_advertisement_settings']."\"> ".$lang_settings['text_advertisement_settings_note']."</form>", 1);
 	tr($lang_settings['row_misc_settings'], "<form method='post' action='".$_SERVER["SCRIPT_NAME"]."'><input type='hidden' name='action' value='miscsettings'><input type='submit' value=\"".$lang_settings['submit_misc_settings']."\"> ".$lang_settings['text_misc_settings_note']."</form>", 1);
+	tr('Donations', "<form method='post' action='".$_SERVER["SCRIPT_NAME"]."'><input type='hidden' name='action' value='donationsettings'><input type='submit' value='Donations'> Configure Donate and VIP crypto addresses and QR codes.</form>", 1);
 //	tr($lang_settings['row_code_settings'], "<form method='post' action='".$_SERVER["SCRIPT_NAME"]."'><input type='hidden' name='action' value='codesettings'><input type='submit' value=\"".$lang_settings['submit_code_settings']."\"> ".$lang_settings['text_code_settings_note']."</form>", 1);
 }
 print("</table>");
