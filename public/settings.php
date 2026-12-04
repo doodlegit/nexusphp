@@ -1054,6 +1054,14 @@ elseif ($action == 'donationsettings')
     print("<form method='post' enctype='multipart/form-data' action='" . htmlspecialchars($_SERVER["SCRIPT_NAME"], ENT_QUOTES, 'UTF-8') . "'>");
     print("<input type='hidden' name='action' value='savesettings_donations'>");
     print("<input type='hidden' name='MAX_FILE_SIZE' value='2097152'>");
+    print("<style>
+        .donation-settings-tabs { display:flex; gap:8px; margin:12px 0; }
+        .donation-settings-tabs button { padding:8px 16px; cursor:pointer; }
+        .donation-settings-tabs button[aria-pressed='true'] { font-weight:bold; }
+        tr.donation-settings-panel { display:none; }
+        tr.donation-settings-panel.active { display:table-row; }
+    </style>");
+    tr('Donation type', "<div class='donation-settings-tabs' role='group' aria-label='Donation settings tabs'><button type='button' data-donation-settings-tab='donate' aria-pressed='true'>Donate</button><button type='button' data-donation-settings-tab='vip' aria-pressed='false'>VIP</button></div>", 1);
 
     $walletSettings = [
         'Donate' => [
@@ -1086,13 +1094,15 @@ elseif ($action == 'donationsettings')
         ],
     ];
     foreach ($walletSettings as $sectionName => $coins) {
-        tr($sectionName, '<strong>Configure ' . htmlspecialchars($sectionName, ENT_QUOTES, 'UTF-8') . ' addresses and QR codes</strong>', 1);
+        $tabId = strtolower($sectionName);
+        $panelClass = 'donation-settings-panel donation-settings-' . $tabId . ($tabId === 'donate' ? ' active' : '');
+        tr($sectionName, '<strong>Configure ' . htmlspecialchars($sectionName, ENT_QUOTES, 'UTF-8') . ' addresses and QR codes</strong>', 1, $panelClass);
         foreach ($coins as $coin => $walletSetting) {
             $addressValue = $misc[$walletSetting['address']] ?? $walletSetting['default'];
             $addressValue = is_string($addressValue) ? $addressValue : $walletSetting['default'];
             $addressInput = '<input type="text" name="' . htmlspecialchars($walletSetting['address'], ENT_QUOTES, 'UTF-8')
                 . '" maxlength="255" style="width:100%;max-width:700px" value="' . htmlspecialchars($addressValue, ENT_QUOTES, 'UTF-8') . '">';
-            tr($walletSetting['label'] . ' address', $addressInput, 1);
+            tr($walletSetting['label'] . ' address', $addressInput, 1, $panelClass);
 
             $fileFieldName = $sectionName === 'VIP' ? 'vip_' . $coin . '_qr_file' : 'donation_' . $coin . '_qr_file';
             $qrInput = '<input type="file" name="' . htmlspecialchars($fileFieldName, ENT_QUOTES, 'UTF-8')
@@ -1102,11 +1112,24 @@ elseif ($action == 'donationsettings')
                 $qrInput .= '<br><small>Current QR image</small><br><img src="' . htmlspecialchars($qrUrl, ENT_QUOTES, 'UTF-8') . '" alt="Current '
                     . htmlspecialchars($walletSetting['label'], ENT_QUOTES, 'UTF-8') . ' QR code" style="max-width:160px;max-height:160px">';
             }
-            tr($walletSetting['label'] . ' QR code (JPEG, PNG, or WebP; max 2 MB)', $qrInput, 1);
+            tr($walletSetting['label'] . ' QR code (JPEG, PNG, or WebP; max 2 MB)', $qrInput, 1, $panelClass);
         }
     }
     tr($lang_settings['row_save_settings'], "<input type='submit' name='save' value='" . htmlspecialchars($lang_settings['submit_save_settings'], ENT_QUOTES, 'UTF-8') . "'>", 1);
     print("</form>");
+    print("<script>
+        document.querySelectorAll('[data-donation-settings-tab]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                var tab = button.getAttribute('data-donation-settings-tab');
+                document.querySelectorAll('tr.donation-settings-panel').forEach(function (row) {
+                    row.classList.toggle('active', row.classList.contains('donation-settings-' + tab));
+                });
+                document.querySelectorAll('[data-donation-settings-tab]').forEach(function (tabButton) {
+                    tabButton.setAttribute('aria-pressed', tabButton === button ? 'true' : 'false');
+                });
+            });
+        });
+    </script>");
 }
 elseif ($action == 'showmenu')	// settings main page
 {
