@@ -1086,24 +1086,24 @@ elseif ($action == 'donationsettings')
         ],
     ];
     foreach ($walletSettings as $sectionName => $coins) {
-        $sectionHtml = '<fieldset style="margin:12px 0;padding:12px"><legend><b>' . htmlspecialchars($sectionName, ENT_QUOTES, 'UTF-8') . '</b></legend>';
+        tr($sectionName, '<strong>Configure ' . htmlspecialchars($sectionName, ENT_QUOTES, 'UTF-8') . ' addresses and QR codes</strong>', 1);
         foreach ($coins as $coin => $walletSetting) {
             $addressValue = $misc[$walletSetting['address']] ?? $walletSetting['default'];
             $addressValue = is_string($addressValue) ? $addressValue : $walletSetting['default'];
-            $sectionHtml .= '<fieldset style="margin:8px 0;padding:10px"><legend>' . htmlspecialchars($walletSetting['label'], ENT_QUOTES, 'UTF-8') . '</legend>'
-                . '<label>Crypto address<br><input type="text" name="' . htmlspecialchars($walletSetting['address'], ENT_QUOTES, 'UTF-8')
-                . '" maxlength="255" style="width:100%;max-width:700px" value="' . htmlspecialchars($addressValue, ENT_QUOTES, 'UTF-8') . '"></label><br>'
-                . '<label>QR code (JPEG, PNG, or WebP; max 2 MB)<br><input type="file" name="' . htmlspecialchars($sectionName === 'VIP' ? 'vip_' . $coin . '_qr_file' : 'donation_' . $coin . '_qr_file', ENT_QUOTES, 'UTF-8')
-                . '" accept="image/jpeg,image/png,image/webp"></label>';
+            $addressInput = '<input type="text" name="' . htmlspecialchars($walletSetting['address'], ENT_QUOTES, 'UTF-8')
+                . '" maxlength="255" style="width:100%;max-width:700px" value="' . htmlspecialchars($addressValue, ENT_QUOTES, 'UTF-8') . '">';
+            tr($walletSetting['label'] . ' address', $addressInput, 1);
+
+            $fileFieldName = $sectionName === 'VIP' ? 'vip_' . $coin . '_qr_file' : 'donation_' . $coin . '_qr_file';
+            $qrInput = '<input type="file" name="' . htmlspecialchars($fileFieldName, ENT_QUOTES, 'UTF-8')
+                . '" accept="image/jpeg,image/png,image/webp">';
             $qrUrl = get_donation_qr_image_url('misc.' . $walletSetting['qr']);
             if ($qrUrl !== null) {
-                $sectionHtml .= '<p><img src="' . htmlspecialchars($qrUrl, ENT_QUOTES, 'UTF-8') . '" alt="Current '
-                    . htmlspecialchars($walletSetting['label'], ENT_QUOTES, 'UTF-8') . ' QR code" style="max-width:160px;max-height:160px">'
-                    . '<br><small>Current QR image</small></p>';
+                $qrInput .= '<br><small>Current QR image</small><br><img src="' . htmlspecialchars($qrUrl, ENT_QUOTES, 'UTF-8') . '" alt="Current '
+                    . htmlspecialchars($walletSetting['label'], ENT_QUOTES, 'UTF-8') . ' QR code" style="max-width:160px;max-height:160px">';
             }
-            $sectionHtml .= '</fieldset>';
+            tr($walletSetting['label'] . ' QR code (JPEG, PNG, or WebP; max 2 MB)', $qrInput, 1);
         }
-        tr($sectionName, $sectionHtml . '</fieldset>', 1);
     }
     tr($lang_settings['row_save_settings'], "<input type='submit' name='save' value='" . htmlspecialchars($lang_settings['submit_save_settings'], ENT_QUOTES, 'UTF-8') . "'>", 1);
     print("</form>");
