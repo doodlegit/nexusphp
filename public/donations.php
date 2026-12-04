@@ -10,29 +10,20 @@ dbconn();
 require_once(get_langfile_path('donate.php'));
 
 $wallets = [
-    'LTC' => [
-        'name' => 'Litecoin (LTC)',
-        'address' => 'ltc1q48zfgvtc0f0sjkkw5ndvd5n4aqz0qansstx8ac',
-        'uri' => 'litecoin:',
-        'address_setting' => 'misc.vip_litecoin_address',
-        'setting' => 'misc.vip_litecoin_qr',
-    ],
-    'XMR' => [
-        'name' => 'Monero (XMR)',
-        'address' => '49Jjbyvf8ECY3bL72JGrcKaCuGQhW8msoe8sHdfrJtmU4CRVEgW5FMYGiSPmJ1WYUW4rf12MBMqsKCHYAH9fSb9rQziw5oL',
-        'uri' => 'monero:',
-        'address_setting' => 'misc.vip_monero_address',
-        'setting' => 'misc.vip_monero_qr',
-    ],
+    'BTC' => ['name' => 'Bitcoin (BTC)', 'coin' => 'bitcoin', 'uri' => 'bitcoin:'],
+    'LTC' => ['name' => 'Litecoin (LTC)', 'coin' => 'litecoin', 'uri' => 'litecoin:'],
+    'XMR' => ['name' => 'Monero (XMR)', 'coin' => 'monero', 'uri' => 'monero:'],
+    'USDT-TRC20' => ['name' => 'Tether (USDT-TRC20)', 'coin' => 'usdt_trc20', 'uri' => ''],
+    'USDC-ERC20' => ['name' => 'USD Coin (USDC-ERC20)', 'coin' => 'usdc_erc20', 'uri' => ''],
 ];
-$resolveWalletAddress = static function (array $wallet): string {
-    $configuredAddress = \App\Models\Setting::getByName($wallet['address_setting']);
-    return is_string($configuredAddress) && trim($configuredAddress) !== ''
-        ? trim($configuredAddress)
-        : $wallet['address'];
-};
-foreach ($wallets as &$wallet) {
-    $wallet['address'] = $resolveWalletAddress($wallet);
+foreach ($wallets as $code => &$wallet) {
+    $wallet['address'] = \App\Models\Setting::getByName('misc.vip_' . $wallet['coin'] . '_address');
+    if (!is_string($wallet['address']) || trim($wallet['address']) === '') {
+        unset($wallets[$code]);
+        continue;
+    }
+    $wallet['address'] = trim($wallet['address']);
+    $wallet['setting'] = 'misc.vip_' . $wallet['coin'] . '_qr';
 }
 unset($wallet);
 
@@ -166,15 +157,23 @@ print('<h2>Order VIP account</h2>');
 
 if ($orderResult !== null) {
     print('<p class="text">Account request recorded for <b>' . $escape($orderResult['username']) . '</b>. No email verification is required; staff must approve the account after checking your payment.</p>');
-    print('<h3>Send payment to one of these addresses</h3>');
     print('<p class="text">Selected plan: ' . ($orderResult['plan'] === '30days' ? '30 Days (30 USD)' : 'Lifetime (250 USD)') . '</p>');
-    foreach ($wallets as $coin => $wallet) {
-        print('<div class="text" style="margin:16px 0">');
-        print('<p><b>' . $escape($wallet['name']) . ':</b> <a href="' . $escape($wallet['uri'] . $wallet['address']) . '" style="overflow-wrap:anywhere">' . $escape($wallet['address']) . '</a></p>');
-        if (isset($qrImages[$coin])) {
-            print('<p><img src="' . $escape($qrImages[$coin]) . '" alt="' . $escape($wallet['name']) . ' QR code" style="max-width:220px;width:100%;height:auto"></p>');
+    if ($wallets === []) {
+        print('<p class="text">No VIP payment wallets are currently configured. Please contact the site staff.</p>');
+    } else {
+        print('<h3>Send payment to one of these addresses</h3>');
+        foreach ($wallets as $coin => $wallet) {
+            print('<div class="text" style="margin:16px 0">');
+            $address = $escape($wallet['address']);
+            $addressLink = $wallet['uri'] !== ''
+                ? '<a href="' . $escape($wallet['uri'] . $wallet['address']) . '" style="overflow-wrap:anywhere">' . $address . '</a>'
+                : '<span style="overflow-wrap:anywhere">' . $address . '</span>';
+            print('<p><b>' . $escape($wallet['name']) . ':</b> ' . $addressLink . '</p>');
+            if (isset($qrImages[$coin])) {
+                print('<p><img src="' . $escape($qrImages[$coin]) . '" alt="' . $escape($wallet['name']) . ' QR code" style="max-width:220px;width:100%;height:auto"></p>');
+            }
+            print('</div>');
         }
-        print('</div>');
     }
     print('<p><a href="login.php">Back to login</a></p>');
 } elseif (!empty($reportSubmitted)) {
@@ -188,7 +187,7 @@ if ($orderResult !== null) {
     print('<p><label>TXID <input type="text" name="txid" minlength="64" maxlength="64" pattern="[A-Fa-f0-9]{64}" required></label></p>');
     print('<p><button class="btn" type="submit">Send</button></p></form>');
 } else {
-    print('<p class="text">Create a pending account request. Payment addresses will appear after you order; account access requires staff approval.</p>');
+    print('<p class="text">Create a pending account request. Configured payment addresses will appear after you order; account access requires staff approval.</p>');
     print('<form method="post" action="donations.php">');
     print('<input type="hidden" name="action" value="order">');
     print('<table border="0" cellpadding="5">');

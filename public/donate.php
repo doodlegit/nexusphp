@@ -14,30 +14,21 @@ if ($enabledonation != 'yes') {
 }
 
 $wallets = [
-    'XMR' => [
-        'name' => 'Monero',
-        'address' => '49Jjbyvf8ECY3bL72JGrcKaCuGQhW8msoe8sHdfrJtmU4CRVEgW5FMYGiSPmJ1WYUW4rf12MBMqsKCHYAH9fSb9rQziw5oL',
-        'uri' => 'monero:',
-        'address_setting' => 'misc.donation_monero_address',
-        'setting' => 'misc.donation_monero_qr',
-    ],
-    'LTC' => [
-        'name' => 'Litecoin',
-        'address' => 'ltc1q48zfgvtc0f0sjkkw5ndvd5n4aqz0qansstx8ac',
-        'uri' => 'litecoin:',
-        'address_setting' => 'misc.donation_litecoin_address',
-        'setting' => 'misc.donation_litecoin_qr',
-    ],
+    'BTC' => ['name' => 'Bitcoin (BTC)', 'coin' => 'bitcoin', 'uri' => 'bitcoin:'],
+    'LTC' => ['name' => 'Litecoin (LTC)', 'coin' => 'litecoin', 'uri' => 'litecoin:'],
+    'XMR' => ['name' => 'Monero (XMR)', 'coin' => 'monero', 'uri' => 'monero:'],
+    'USDT-TRC20' => ['name' => 'Tether (USDT-TRC20)', 'coin' => 'usdt_trc20', 'uri' => ''],
+    'USDC-ERC20' => ['name' => 'USD Coin (USDC-ERC20)', 'coin' => 'usdc_erc20', 'uri' => ''],
 ];
 
-$resolveWalletAddress = static function (array $wallet): string {
-    $configuredAddress = \App\Models\Setting::getByName($wallet['address_setting']);
-    return is_string($configuredAddress) && trim($configuredAddress) !== ''
-        ? trim($configuredAddress)
-        : $wallet['address'];
-};
-foreach ($wallets as &$wallet) {
-    $wallet['address'] = $resolveWalletAddress($wallet);
+foreach ($wallets as $code => &$wallet) {
+    $wallet['address'] = \App\Models\Setting::getByName('misc.donation_' . $wallet['coin'] . '_address');
+    if (!is_string($wallet['address']) || trim($wallet['address']) === '') {
+        unset($wallets[$code]);
+        continue;
+    }
+    $wallet['address'] = trim($wallet['address']);
+    $wallet['setting'] = 'misc.donation_' . $wallet['coin'] . '_qr';
 }
 unset($wallet);
 
@@ -60,14 +51,22 @@ if ($custom !== '') {
 }
 
 print('<div style="display:flex;flex-direction:column;gap:24px;margin:20px 0">');
-foreach ($wallets as $coin => $wallet) {
-    print('<section class="text" style="flex:1;min-width:280px;padding:16px;border:1px solid #888">');
-    print('<h3>' . $escape($wallet['name']) . '</h3>');
-    if (isset($qrImages[$coin])) {
-        print('<p><img src="' . $escape($qrImages[$coin]) . '" alt="' . $escape($wallet['name']) . ' QR code" style="max-width:220px;width:100%;height:auto"></p>');
+if ($wallets === []) {
+    print('<p class="text">No donation wallets are currently configured.</p>');
+} else {
+    foreach ($wallets as $coin => $wallet) {
+        print('<section class="text" style="flex:1;min-width:280px;padding:16px;border:1px solid #888">');
+        print('<h3>' . $escape($wallet['name']) . '</h3>');
+        if (isset($qrImages[$coin])) {
+            print('<p><img src="' . $escape($qrImages[$coin]) . '" alt="' . $escape($wallet['name']) . ' QR code" style="max-width:220px;width:100%;height:auto"></p>');
+        }
+        $address = $escape($wallet['address']);
+        $addressLink = $wallet['uri'] !== ''
+            ? '<a href="' . $escape($wallet['uri'] . $wallet['address']) . '" style="overflow-wrap:anywhere">' . $address . '</a>'
+            : '<span style="overflow-wrap:anywhere">' . $address . '</span>';
+        print('<p>' . $addressLink . '</p>');
+        print('</section>');
     }
-    print('<p><a href="' . $escape($wallet['uri'] . $wallet['address']) . '" style="overflow-wrap:anywhere">' . $escape($wallet['address']) . '</a></p>');
-    print('</section>');
 }
 print('</div>');
 
