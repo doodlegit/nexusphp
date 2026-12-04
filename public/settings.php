@@ -1078,26 +1078,53 @@ elseif ($action == 'donationsettings')
             $addressValue = \App\Models\Setting::getByName('misc.' . $addressSetting);
             $addressValue = is_string($addressValue) ? trim($addressValue) : '';
             $formAction = htmlspecialchars($_SERVER['SCRIPT_NAME'], ENT_QUOTES, 'UTF-8');
-            $rowForm = "<form method='post' enctype='multipart/form-data' action='{$formAction}'>"
+            $qrInputId = 'qr-file-' . $tabId . '-' . $coin;
+            $rowForm = "<form method='post' enctype='multipart/form-data' action='{$formAction}' data-donation-settings-form>"
                 . "<input type='hidden' name='action' value='savesettings_donation_coin'>"
                 . "<input type='hidden' name='MAX_FILE_SIZE' value='2097152'>"
                 . "<input type='hidden' name='group' value='" . htmlspecialchars($tabId, ENT_QUOTES, 'UTF-8') . "'>"
                 . "<input type='hidden' name='coin' value='" . htmlspecialchars($coin, ENT_QUOTES, 'UTF-8') . "'>"
+                . "<input type='hidden' name='operation' value=''>"
                 . "<div><label>Wallet address<br><input type='text' name='address' maxlength='255' style='width:100%;max-width:700px' value='" . htmlspecialchars($addressValue, ENT_QUOTES, 'UTF-8') . "'></label></div>"
-                . "<div style='margin-top:8px'><label>Add / upload QR code (JPEG, PNG, or WebP; max 2 MB)<br><input type='file' name='qr_file' accept='image/jpeg,image/png,image/webp'></label></div>";
+                . "<div style='margin-top:8px'><small>QR code (JPEG, PNG, or WebP; max 2 MB)</small><br>"
+                . "<input type='file' id='" . htmlspecialchars($qrInputId, ENT_QUOTES, 'UTF-8') . "' name='qr_file' accept='image/jpeg,image/png,image/webp' style='display:none'>"
+                . "<button type='button' data-open-qr-file='" . htmlspecialchars($qrInputId, ENT_QUOTES, 'UTF-8') . "'>Add / Upload QR Code</button></div>";
             $qrUrl = get_donation_qr_image_url('misc.' . $qrSetting);
             if ($qrUrl !== null) {
                 $rowForm .= "<div style='margin-top:8px'><small>Current QR image</small><br><img src='" . htmlspecialchars($qrUrl, ENT_QUOTES, 'UTF-8') . "' alt='" . htmlspecialchars($wallet['name'], ENT_QUOTES, 'UTF-8') . " QR code' style='max-width:120px;max-height:120px'></div>";
             }
             $rowForm .= "<div style='display:flex;gap:8px;margin-top:8px'>"
-                . "<button type='submit' name='operation' value='reset' onclick=\"return confirm('Clear this wallet address and QR code?')\">Reset</button>"
-                . "<button type='submit' name='operation' value='save'>Save</button>"
-                . "<button type='submit' name='operation' value='upload'>Add / Upload QR Code</button>"
+                . "<button type='submit' data-wallet-operation='reset'>Reset</button>"
+                . "<button type='submit' data-wallet-operation='save'>Save</button>"
                 . "</div></form>";
             tr($wallet['name'], $rowForm, 1, $panelClass);
         }
     }
     print("<script>
+        document.querySelectorAll('[data-donation-settings-form]').forEach(function (form) {
+            var operationInput = form.querySelector('input[name=operation]');
+            var qrInput = form.querySelector('input[type=file]');
+
+            form.querySelectorAll('[data-wallet-operation]').forEach(function (button) {
+                button.addEventListener('click', function (event) {
+                    operationInput.value = button.getAttribute('data-wallet-operation');
+                    if (operationInput.value === 'reset' && !confirm('Clear this wallet address and QR code?')) {
+                        event.preventDefault();
+                    }
+                });
+            });
+
+            form.querySelector('[data-open-qr-file]').addEventListener('click', function () {
+                qrInput.click();
+            });
+            qrInput.addEventListener('change', function () {
+                if (qrInput.files.length > 0) {
+                    operationInput.value = 'upload';
+                    form.submit();
+                }
+            });
+        });
+
         document.querySelectorAll('[data-donation-settings-tab]').forEach(function (button) {
             button.addEventListener('click', function () {
                 var tab = button.getAttribute('data-donation-settings-tab');
