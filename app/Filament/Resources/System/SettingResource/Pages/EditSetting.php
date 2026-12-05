@@ -221,7 +221,7 @@ class EditSetting extends Page implements HasForms
                             ->disk('public')
                             ->directory('donation/donate')
                             ->visibility('public')
-                            ->maxSize(2048),
+                            ->maxSize(10240),
                         TextInput::make('misc.donation_litecoin_address')
                             ->label('Litecoin address')
                             ->default('ltc1q48zfgvtc0f0sjkkw5ndvd5n4aqz0qansstx8ac'),
@@ -232,7 +232,7 @@ class EditSetting extends Page implements HasForms
                             ->disk('public')
                             ->directory('donation/donate')
                             ->visibility('public')
-                            ->maxSize(2048),
+                            ->maxSize(10240),
                     ])
                     ->columns(2),
                 Section::make('VIP')
@@ -247,7 +247,7 @@ class EditSetting extends Page implements HasForms
                             ->disk('public')
                             ->directory('donation/vip')
                             ->visibility('public')
-                            ->maxSize(2048),
+                            ->maxSize(10240),
                         TextInput::make('misc.vip_litecoin_address')
                             ->label('Litecoin address')
                             ->default('ltc1q48zfgvtc0f0sjkkw5ndvd5n4aqz0qansstx8ac'),
@@ -258,7 +258,7 @@ class EditSetting extends Page implements HasForms
                             ->disk('public')
                             ->directory('donation/vip')
                             ->visibility('public')
-                            ->maxSize(2048),
+                            ->maxSize(10240),
                     ])
                     ->columns(2),
             ])

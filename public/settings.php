@@ -397,10 +397,10 @@ elseif ($action == 'savesettings_donation_coin')
             || !is_string($upload['tmp_name'])
             || !is_int($upload['size'])
             || (int) $upload['size'] < 1
-            || (int) $upload['size'] > 2 * 1024 * 1024
+            || (int) $upload['size'] > 10 * 1024 * 1024
             || !is_uploaded_file($upload['tmp_name'])
         ) {
-            stderr($lang_settings['std_error'], 'Choose a valid QR image no larger than 2 MB.', false);
+            stderr($lang_settings['std_error'], 'Choose a valid QR image no larger than 10 MB.', false);
         }
 
         $imageInfo = getimagesize($upload['tmp_name']);
@@ -1127,11 +1127,11 @@ elseif ($action == 'donationsettings')
             $formAction = htmlspecialchars($_SERVER['SCRIPT_NAME'], ENT_QUOTES, 'UTF-8');
             $rowForm = "<form method='post' enctype='multipart/form-data' action='{$formAction}'>"
                 . "<input type='hidden' name='action' value='savesettings_donation_coin'>"
-                . "<input type='hidden' name='MAX_FILE_SIZE' value='2097152'>"
+                . "<input type='hidden' name='MAX_FILE_SIZE' value='10485760'>"
                 . "<input type='hidden' name='group' value='" . htmlspecialchars($tabId, ENT_QUOTES, 'UTF-8') . "'>"
                 . "<input type='hidden' name='coin' value='" . htmlspecialchars($coin, ENT_QUOTES, 'UTF-8') . "'>"
                 . "<div><label>Wallet address<br><input type='text' name='address' maxlength='255' style='width:100%;max-width:700px' value='" . htmlspecialchars($addressValue, ENT_QUOTES, 'UTF-8') . "'></label></div>"
-                . "<div style='margin-top:8px'><small>QR code (JPEG, PNG, or WebP; max 2 MB)</small><br>"
+                . "<div style='margin-top:8px'><small>QR code (JPEG, PNG, or WebP; max 10 MB)</small><br>"
                 . "<input type='file' name='qr_file' accept='image/jpeg,image/png,image/webp'></div>";
             $qrUrl = get_donation_qr_image_url('misc.' . $qrSetting);
             if ($qrUrl !== null) {
