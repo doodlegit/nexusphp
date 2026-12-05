@@ -18,7 +18,9 @@ $type = is_string($_GET['type'] ?? null) ? $_GET['type'] : 'signup';
 if (!isset($types[$type])) {
     $type = 'signup';
 }
-if ($type === 'invite') {
+if ($type === 'donation') {
+    \Nexus\Database\RuntimeMigrations::ensurePaymentTables();
+} elseif ($type === 'invite') {
     \Nexus\Database\RuntimeMigrations::ensureInviteRegistrationRequestsTable();
 }
 $search = trim(is_string($_GET['q'] ?? null) ? $_GET['q'] : '');
@@ -346,17 +348,22 @@ if ($type === 'invite') {
                 ->orWhere('users.email', 'like', '%' . $search . '%');
         });
     }
+    $selectColumns = [
+        'account_requests.id',
+        'account_requests.user_id',
+        'account_requests.plan',
+        'account_requests.details',
+        'account_requests.txid',
+        'account_requests.created_at',
+        'users.username',
+        'users.email',
+    ];
+    if ($type === 'donation') {
+        $selectColumns[] = 'account_requests.payment_status';
+        $selectColumns[] = 'account_requests.payment_method';
+    }
     $requests = $query->orderBy('account_requests.id')
-        ->select([
-            'account_requests.id',
-            'account_requests.user_id',
-            'account_requests.plan',
-            'account_requests.details',
-            'account_requests.txid',
-            'account_requests.created_at',
-            'users.username',
-            'users.email',
-        ])
+        ->select($selectColumns)
         ->paginate(50)
         ->appends(['type' => $type, 'q' => $search]);
 }
@@ -387,7 +394,7 @@ if ($type === 'invite') {
 } elseif ($type === 'apply') {
     print('<th>Details</th>');
 } elseif ($type === 'donation') {
-    print('<th>Plan</th><th>TXID</th>');
+    print('<th>Plan</th><th>TXID</th><th>Payment</th>');
 }
 if ($type !== 'invite') {
     print('<th>Actions</th>');
@@ -438,7 +445,9 @@ foreach ($requests as $row) {
         print('<td>' . nl2br($escape((string) $row->details)) . '</td>');
     } elseif ($type === 'donation') {
         $plan = $row->plan === '30days' ? '30 Days' : ($row->plan === 'lifetime' ? 'Lifetime' : '');
+        $paymentMethod = $row->payment_method === 'stripe' ? 'Card' : ($row->payment_method === 'paypal' ? 'PayPal' : '-');
         print('<td>' . $escape($plan) . '</td><td>' . $escape((string) $row->txid) . '</td>');
+        print('<td>' . $escape(ucfirst((string) $row->payment_status)) . ' / ' . $escape($paymentMethod) . '</td>');
     }
     if ($type !== 'invite') {
         $requestToken = \Illuminate\Support\Facades\Crypt::encryptString(json_encode([

@@ -19,6 +19,34 @@ final class RuntimeMigrations
         );
     }
 
+    public static function ensurePaymentTables(): void
+    {
+        self::ensureSchema(
+            'payment_transactions',
+            null,
+            'database/migrations/2026_12_05_000001_create_payment_transactions_table.php',
+            'nexus:migrations:payment_transactions'
+        );
+        self::ensureSchema(
+            'payment_webhook_events',
+            null,
+            'database/migrations/2026_12_05_000003_complete_payment_schema.php',
+            'nexus:migrations:payment_schema_completion'
+        );
+        self::ensureSchema(
+            'account_requests',
+            'payment_status',
+            'database/migrations/2026_12_05_000002_add_payment_status_to_account_requests.php',
+            'nexus:migrations:account_requests_payment_status'
+        );
+        self::ensureSchema(
+            'account_requests',
+            'payment_method',
+            'database/migrations/2026_12_05_000003_complete_payment_schema.php',
+            'nexus:migrations:payment_schema_completion'
+        );
+    }
+
     public static function ensureInviteRegistrationRequestsTable(): void
     {
         self::ensureSchema(

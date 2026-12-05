@@ -18,6 +18,10 @@ Route::get('/', function () {
 });
 
 Route::get("/error", [\App\Http\Controllers\ToolController::class, "error"]);
+Route::post('payments/stripe/webhook', [\App\Http\Controllers\PaymentWebhookController::class, 'stripe'])
+    ->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class);
+Route::post('payments/paypal/webhook', [\App\Http\Controllers\PaymentWebhookController::class, 'paypal'])
+    ->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class);
 
 Route::group(['prefix' => 'web', 'middleware' => ['auth.nexus:nexus-web']], function () {
     Route::get('torrent-approval-page', [\App\Http\Controllers\TorrentController::class, 'approvalPage']);

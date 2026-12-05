@@ -27,7 +27,7 @@ function yesorno($title, $name, $value, $note="")
 }
 
 $action = isset($_POST['action']) ? $_POST['action'] : (($_GET['action'] ?? '') === 'donationsettings' ? 'donationsettings' : 'showmenu');
-$allowed_actions = array('basicsettings','mainsettings','smtpsettings','securitysettings','authoritysettings','tweaksettings', 'botsettings','codesettings','bonussettings','accountsettings','torrentsettings', 'attachmentsettings', 'advertisementsettings', 'savesettings_basic', 'savesettings_main','savesettings_smtp','savesettings_security','savesettings_authority','savesettings_tweak','savesettings_bot','savesettings_code','savesettings_bonus', 'savesettings_account','savesettings_torrent', 'savesettings_attachment','savesettings_advertisement', 'showmenu', 'miscsettings', 'savesettings_misc', 'donationsettings', 'savesettings_donation_coin');
+$allowed_actions = array('basicsettings','mainsettings','smtpsettings','securitysettings','authoritysettings','tweaksettings', 'botsettings','codesettings','bonussettings','accountsettings','torrentsettings', 'attachmentsettings', 'advertisementsettings', 'savesettings_basic', 'savesettings_main','savesettings_smtp','savesettings_security','savesettings_authority','savesettings_tweak','savesettings_bot','savesettings_code','savesettings_bonus', 'savesettings_account','savesettings_torrent', 'savesettings_attachment','savesettings_advertisement', 'showmenu', 'miscsettings', 'savesettings_misc', 'donationsettings', 'savesettings_donation_coin', 'savesettings_payment_gateway');
 $donation_wallets = [
     'bitcoin' => ['name' => 'Bitcoin (BTC)', 'uri' => 'bitcoin:'],
     'litecoin' => ['name' => 'Litecoin (LTC)', 'uri' => 'litecoin:'],
@@ -436,6 +436,20 @@ elseif ($action == 'savesettings_donation_coin')
     saveSetting('misc', $data, 'no');
     write_log("Donation wallet {$group}/{$coin} {$operation} updated by {$CURUSER['username']}. " . date("F j, Y, g:i a"), 'mod');
     header('Location: settings.php?action=donationsettings&tab=' . rawurlencode($group) . '&saved=1');
+    exit;
+}
+elseif ($action == 'savesettings_payment_gateway')
+{
+    $gateway = $_POST['gateway'] ?? null;
+    $enabled = $_POST['enabled'] ?? null;
+    if (!in_array($gateway, ['paypal', 'card'], true) || !in_array($enabled, ['yes', 'no'], true)) {
+        stderr($lang_settings['std_error'], 'Invalid payment gateway settings.', false);
+    }
+
+    $setting = $gateway === 'paypal' ? 'vip_paypal_enabled' : 'vip_card_enabled';
+    saveSetting('misc', [$setting => $enabled], 'no');
+    write_log("VIP payment gateway {$gateway} " . ($enabled === 'yes' ? 'enabled' : 'disabled') . " by {$CURUSER['username']}. " . date("F j, Y, g:i a"), 'mod');
+    header('Location: settings.php?action=donationsettings&tab=' . rawurlencode($gateway) . '&saved=1');
     exit;
 }
 elseif ($action == 'tweaksettings')		// tweak settings
@@ -1097,7 +1111,9 @@ elseif ($action == 'miscsettings')
 }
 elseif ($action == 'donationsettings')
 {
-    $activeTab = ($_GET['tab'] ?? '') === 'vip' ? 'vip' : 'donate';
+    $activeTab = is_string($_GET['tab'] ?? null) && in_array($_GET['tab'], ['donate', 'vip', 'paypal', 'card'], true)
+        ? $_GET['tab']
+        : 'donate';
     stdhead('Donation Settings');
     print($notice);
     print("<style>
@@ -1106,44 +1122,88 @@ elseif ($action == 'donationsettings')
         .donation-settings-tabs a[aria-current='page'] { font-weight:bold; }
     </style>");
     if (($_GET['saved'] ?? '') === '1') {
-        tr('Status', '<strong>Wallet settings updated.</strong>', 1);
+        tr('Status', '<strong>Payment settings updated.</strong>', 1);
     }
     $settingsUrl = htmlspecialchars($_SERVER['SCRIPT_NAME'], ENT_QUOTES, 'UTF-8');
     $donateCurrent = $activeTab === 'donate' ? " aria-current='page'" : '';
     $vipCurrent = $activeTab === 'vip' ? " aria-current='page'" : '';
-    tr('Donation type', "<div class='donation-settings-tabs' role='group' aria-label='Donation settings tabs'><a href='{$settingsUrl}?action=donationsettings&amp;tab=donate'{$donateCurrent}>Donate</a><a href='{$settingsUrl}?action=donationsettings&amp;tab=vip'{$vipCurrent}>VIP</a></div>", 1);
+    $paypalCurrent = $activeTab === 'paypal' ? " aria-current='page'" : '';
+    $cardCurrent = $activeTab === 'card' ? " aria-current='page'" : '';
+    tr('Donation type', "<div class='donation-settings-tabs' role='group' aria-label='Donation settings tabs'><a href='{$settingsUrl}?action=donationsettings&amp;tab=donate'{$donateCurrent}>Donate</a><a href='{$settingsUrl}?action=donationsettings&amp;tab=vip'{$vipCurrent}>VIP Crypto</a><a href='{$settingsUrl}?action=donationsettings&amp;tab=paypal'{$paypalCurrent}>PayPal</a><a href='{$settingsUrl}?action=donationsettings&amp;tab=card'{$cardCurrent}>Credit Card</a></div>", 1);
 
-    foreach ($donation_groups as $tabId => $settingPrefix) {
-        if ($tabId !== $activeTab) {
-            continue;
-        }
-        tr(ucfirst($tabId), '<strong>Configure ' . htmlspecialchars(ucfirst($tabId), ENT_QUOTES, 'UTF-8') . ' wallets</strong>', 1);
-
-        foreach ($donation_wallets as $coin => $wallet) {
-            $addressSetting = $settingPrefix . '_' . $coin . '_address';
-            $qrSetting = $settingPrefix . '_' . $coin . '_qr';
-            $addressValue = \App\Models\Setting::getByName('misc.' . $addressSetting);
-            $addressValue = is_string($addressValue) ? trim($addressValue) : '';
-            $formAction = htmlspecialchars($_SERVER['SCRIPT_NAME'], ENT_QUOTES, 'UTF-8');
-            $rowForm = "<form method='post' enctype='multipart/form-data' action='{$formAction}'>"
-                . "<input type='hidden' name='action' value='savesettings_donation_coin'>"
-                . "<input type='hidden' name='MAX_FILE_SIZE' value='10485760'>"
-                . "<input type='hidden' name='group' value='" . htmlspecialchars($tabId, ENT_QUOTES, 'UTF-8') . "'>"
-                . "<input type='hidden' name='coin' value='" . htmlspecialchars($coin, ENT_QUOTES, 'UTF-8') . "'>"
-                . "<div><label>Wallet address<br><input type='text' name='address' maxlength='255' style='width:100%;max-width:700px' value='" . htmlspecialchars($addressValue, ENT_QUOTES, 'UTF-8') . "'></label></div>"
-                . "<div style='margin-top:8px'><small>QR code (JPEG, PNG, or WebP; max 10 MB)</small><br>"
-                . "<input type='file' name='qr_file' accept='image/jpeg,image/png,image/webp'></div>";
-            $qrUrl = get_donation_qr_image_url('misc.' . $qrSetting);
-            if ($qrUrl !== null) {
-                $rowForm .= "<div style='margin-top:8px'><small>Current QR image</small><br><img src='" . htmlspecialchars($qrUrl, ENT_QUOTES, 'UTF-8') . "' alt='" . htmlspecialchars($wallet['name'], ENT_QUOTES, 'UTF-8') . " QR code' style='max-width:120px;max-height:120px'></div>";
+    if (in_array($activeTab, ['donate', 'vip'], true)) {
+        foreach ($donation_groups as $tabId => $settingPrefix) {
+            if ($tabId !== $activeTab) {
+                continue;
             }
-            $rowForm .= "<div style='display:flex;gap:8px;margin-top:8px'>"
-                . "<button type='submit' name='operation' value='reset'>Reset</button>"
-                . "<button type='submit' name='operation' value='save'>Save</button>"
-                . "<button type='submit' name='operation' value='upload'>Add / Upload QR Code</button>"
-                . "</div></form>";
-            tr($wallet['name'], $rowForm, 1);
+            tr(ucfirst($tabId), '<strong>Configure ' . htmlspecialchars(ucfirst($tabId), ENT_QUOTES, 'UTF-8') . ' wallets</strong>', 1);
+
+            foreach ($donation_wallets as $coin => $wallet) {
+                $addressSetting = $settingPrefix . '_' . $coin . '_address';
+                $qrSetting = $settingPrefix . '_' . $coin . '_qr';
+                $addressValue = \App\Models\Setting::getByName('misc.' . $addressSetting);
+                $addressValue = is_string($addressValue) ? trim($addressValue) : '';
+                $formAction = htmlspecialchars($_SERVER['SCRIPT_NAME'], ENT_QUOTES, 'UTF-8');
+                $rowForm = "<form method='post' enctype='multipart/form-data' action='{$formAction}'>"
+                    . "<input type='hidden' name='action' value='savesettings_donation_coin'>"
+                    . "<input type='hidden' name='MAX_FILE_SIZE' value='10485760'>"
+                    . "<input type='hidden' name='group' value='" . htmlspecialchars($tabId, ENT_QUOTES, 'UTF-8') . "'>"
+                    . "<input type='hidden' name='coin' value='" . htmlspecialchars($coin, ENT_QUOTES, 'UTF-8') . "'>"
+                    . "<div><label>Wallet address<br><input type='text' name='address' maxlength='255' style='width:100%;max-width:700px' value='" . htmlspecialchars($addressValue, ENT_QUOTES, 'UTF-8') . "'></label></div>"
+                    . "<div style='margin-top:8px'><small>QR code (JPEG, PNG, or WebP; max 10 MB)</small><br>"
+                    . "<input type='file' name='qr_file' accept='image/jpeg,image/png,image/webp'></div>";
+                $qrUrl = get_donation_qr_image_url('misc.' . $qrSetting);
+                if ($qrUrl !== null) {
+                    $rowForm .= "<div style='margin-top:8px'><small>Current QR image</small><br><img src='" . htmlspecialchars($qrUrl, ENT_QUOTES, 'UTF-8') . "' alt='" . htmlspecialchars($wallet['name'], ENT_QUOTES, 'UTF-8') . " QR code' style='max-width:120px;max-height:120px'></div>";
+                }
+                $rowForm .= "<div style='display:flex;gap:8px;margin-top:8px'>"
+                    . "<button type='submit' name='operation' value='reset'>Reset</button>"
+                    . "<button type='submit' name='operation' value='save'>Save</button>"
+                    . "<button type='submit' name='operation' value='upload'>Add / Upload QR Code</button>"
+                    . "</div></form>";
+                tr($wallet['name'], $rowForm, 1);
+            }
         }
+    } else {
+        $gateway = $activeTab === 'paypal' ? 'paypal' : 'stripe';
+        $gatewayLabel = $gateway === 'paypal' ? 'PayPal' : 'Credit card';
+        $settingName = $gateway === 'paypal' ? 'misc.vip_paypal_enabled' : 'misc.vip_card_enabled';
+        $isEnabled = \App\Models\Setting::getByName($settingName) === 'yes';
+        $requiredConfig = $gateway === 'paypal'
+            ? ['payments.paypal.client_id', 'payments.paypal.client_secret', 'payments.paypal.webhook_id']
+            : ['payments.stripe.secret_key', 'payments.stripe.webhook_secret'];
+        $credentialsReady = true;
+        foreach ($requiredConfig as $configKey) {
+            $configValue = config($configKey);
+            $credentialsReady = $credentialsReady && is_string($configValue) && trim($configValue) !== '';
+        }
+        $webhookPath = $gateway === 'paypal' ? 'payments/paypal/webhook' : 'payments/stripe/webhook';
+        $webhookBaseUrl = trim((string) get_setting('basic.BASEURL'));
+        if ($webhookBaseUrl === '') {
+            $webhookBaseUrl = (string) config('app.url');
+        }
+        $webhookBaseUrl = preg_match('~\Ahttps?://~i', $webhookBaseUrl)
+            ? rtrim($webhookBaseUrl, '/')
+            : get_protocol_prefix() . trim($webhookBaseUrl, '/');
+        $webhookUrl = rtrim($webhookBaseUrl, '/') . '/' . $webhookPath;
+        $status = $credentialsReady
+            ? '<strong>Gateway credentials are configured.</strong>'
+            : '<strong>Gateway credentials are missing from the server environment.</strong>';
+        tr($gatewayLabel, $status . '<p>Configure credentials in the server .env file. Secret values are never displayed here.</p>'
+        . '<p>Set APP_URL to the site\'s public URL so provider returns reach this server.</p>'
+            . '<p>Webhook URL: <code>' . htmlspecialchars($webhookUrl, ENT_QUOTES, 'UTF-8') . '</code></p>'
+            . ($gateway === 'paypal'
+            ? '<p>Set PAYPAL_MODE, PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, and PAYPAL_WEBHOOK_ID. Subscribe to PAYMENT.CAPTURE.COMPLETED.</p>'
+                : '<p>Set STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET. Enable the checkout.session.completed and checkout.session.async_payment_succeeded events.</p>'), 1);
+        $formAction = htmlspecialchars($_SERVER['SCRIPT_NAME'], ENT_QUOTES, 'UTF-8');
+        $enabledValue = $isEnabled ? 'yes' : 'no';
+        $rowForm = "<form method='post' action='{$formAction}'>"
+            . "<input type='hidden' name='action' value='savesettings_payment_gateway'>"
+            . "<input type='hidden' name='gateway' value='" . htmlspecialchars($activeTab, ENT_QUOTES, 'UTF-8') . "'>"
+            . "<label><input type='radio' name='enabled' value='yes'" . ($enabledValue === 'yes' ? ' checked' : '') . "> Enabled</label> "
+            . "<label><input type='radio' name='enabled' value='no'" . ($enabledValue === 'no' ? ' checked' : '') . "> Disabled</label> "
+            . "<button type='submit'>Save</button></form>";
+        tr('Enable ' . $gatewayLabel . ' for VIP orders', $rowForm, 1);
     }
 }
 elseif ($action == 'showmenu')	// settings main page
@@ -1162,7 +1222,7 @@ elseif ($action == 'showmenu')	// settings main page
 	tr($lang_settings['row_attachment_settings'], "<form method='post' action='".$_SERVER["SCRIPT_NAME"]."'><input type='hidden' name='action' value='attachmentsettings'><input type='submit' value=\"".$lang_settings['submit_attachment_settings']."\"> ".$lang_settings['text_attachment_settings_note']."</form>", 1);
 	tr($lang_settings['row_advertisement_settings'], "<form method='post' action='".$_SERVER["SCRIPT_NAME"]."'><input type='hidden' name='action' value='advertisementsettings'><input type='submit' value=\"".$lang_settings['submit_advertisement_settings']."\"> ".$lang_settings['text_advertisement_settings_note']."</form>", 1);
 	tr($lang_settings['row_misc_settings'], "<form method='post' action='".$_SERVER["SCRIPT_NAME"]."'><input type='hidden' name='action' value='miscsettings'><input type='submit' value=\"".$lang_settings['submit_misc_settings']."\"> ".$lang_settings['text_misc_settings_note']."</form>", 1);
-	tr('Donations', "<form method='post' action='".$_SERVER["SCRIPT_NAME"]."'><input type='hidden' name='action' value='donationsettings'><input type='submit' value='Donations'> Configure Donate and VIP crypto addresses and QR codes.</form>", 1);
+	tr('Donations', "<form method='post' action='".$_SERVER["SCRIPT_NAME"]."'><input type='hidden' name='action' value='donationsettings'><input type='submit' value='Donations'> Configure Donate/VIP crypto, PayPal, and credit card payments.</form>", 1);
 //	tr($lang_settings['row_code_settings'], "<form method='post' action='".$_SERVER["SCRIPT_NAME"]."'><input type='hidden' name='action' value='codesettings'><input type='submit' value=\"".$lang_settings['submit_code_settings']."\"> ".$lang_settings['text_code_settings_note']."</form>", 1);
 }
 print("</table>");
