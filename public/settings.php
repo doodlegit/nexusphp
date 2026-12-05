@@ -341,6 +341,39 @@ elseif ($action == 'savesettings_donation_coin')
     $data = [];
 
     if ($operation === 'reset') {
+        $storedQr = \App\Models\Setting::getByName('misc.' . $qrSetting);
+        $storedPaths = [];
+        if (is_string($storedQr)) {
+            $storedPaths[] = $storedQr;
+        } elseif (is_array($storedQr)) {
+            $iterator = new \RecursiveIteratorIterator(new \RecursiveArrayIterator($storedQr));
+            foreach ($iterator as $storedPath) {
+                if (is_string($storedPath)) {
+                    $storedPaths[] = $storedPath;
+                }
+            }
+        }
+
+        $publicDisk = \Illuminate\Support\Facades\Storage::disk('public');
+        foreach ($storedPaths as $storedPath) {
+            $storedPath = trim($storedPath);
+            if (str_starts_with($storedPath, 'storage/')) {
+                $storedPath = substr($storedPath, strlen('storage/'));
+            }
+            if ($storedPath === '') {
+                continue;
+            }
+            $pathSegments = explode('/', $storedPath);
+            if (
+                str_starts_with($storedPath, '/')
+                || in_array('..', $pathSegments, true)
+            ) {
+                stderr($lang_settings['std_error'], 'The stored QR image path is invalid; the wallet was not reset.', false);
+            }
+            if (!$publicDisk->delete($storedPath)) {
+                stderr($lang_settings['std_error'], 'The QR image could not be deleted; the wallet was not reset.', false);
+            }
+        }
         $data[$addressSetting] = '';
         $data[$qrSetting] = '';
     } elseif ($operation === 'save') {
