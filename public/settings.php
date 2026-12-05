@@ -350,6 +350,10 @@ elseif ($action == 'savesettings_donation_coin')
         }
         $data[$addressSetting] = trim($address);
     } else {
+        $address = $_POST['address'] ?? null;
+        if (!is_string($address) || strlen(trim($address)) > 255) {
+            stderr($lang_settings['std_error'], 'The wallet address must be text no longer than 255 characters.', false);
+        }
         $upload = $_FILES['qr_file'] ?? null;
         if (
             !is_array($upload)
@@ -392,6 +396,7 @@ elseif ($action == 'savesettings_donation_coin')
         if (!move_uploaded_file($upload['tmp_name'], $absolutePath)) {
             stderr($lang_settings['std_error'], 'The QR image could not be saved.', false);
         }
+        $data[$addressSetting] = trim($address);
         $data[$qrSetting] = 'donation/' . $group . '/' . $filename;
     }
 

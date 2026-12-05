@@ -1520,7 +1520,12 @@ function get_donation_qr_image_url(string $settingName): ?string
             $path = substr($path, strlen('storage/'));
         }
         if ($disk->exists($path)) {
-            return $disk->url($path);
+            $baseUrl = trim((string) get_setting('basic.BASEURL'));
+            if ($baseUrl === '') {
+                return $disk->url($path);
+            }
+            return get_protocol_prefix() . rtrim($baseUrl, '/') . '/storage/'
+                . implode('/', array_map('rawurlencode', explode('/', ltrim($path, '/'))));
         }
         do_log(sprintf('[DONATION_QR_NOT_FOUND] Setting %s points to missing public file: %s', $settingName, $path), 'error');
     }

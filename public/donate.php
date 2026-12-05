@@ -23,23 +23,16 @@ $wallets = [
 
 foreach ($wallets as $code => &$wallet) {
     $wallet['address'] = \App\Models\Setting::getByName('misc.donation_' . $wallet['coin'] . '_address');
-    if (!is_string($wallet['address']) || trim($wallet['address']) === '') {
-        unset($wallets[$code]);
-        continue;
-    }
-    $wallet['address'] = trim($wallet['address']);
+    $wallet['address'] = is_string($wallet['address']) ? trim($wallet['address']) : '';
     $wallet['setting'] = 'misc.donation_' . $wallet['coin'] . '_qr';
+    $wallet['qr_url'] = get_donation_qr_image_url($wallet['setting']);
+    if ($wallet['address'] === '' && $wallet['qr_url'] === null) {
+        unset($wallets[$code]);
+    }
 }
 unset($wallet);
 
 $custom = trim((string) \App\Models\Setting::getByName('misc.donation_custom'));
-$qrImages = [];
-foreach ($wallets as $coin => $wallet) {
-    $qrImageUrl = get_donation_qr_image_url($wallet['setting']);
-    if ($qrImageUrl !== null) {
-        $qrImages[$coin] = $qrImageUrl;
-    }
-}
 $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 
 stdhead($lang_donate['head_donation']);
@@ -57,14 +50,16 @@ if ($wallets === []) {
     foreach ($wallets as $coin => $wallet) {
         print('<section class="text" style="flex:1;min-width:280px;padding:16px;border:1px solid #888">');
         print('<h3>' . $escape($wallet['name']) . '</h3>');
-        if (isset($qrImages[$coin])) {
-            print('<p><img src="' . $escape($qrImages[$coin]) . '" alt="' . $escape($wallet['name']) . ' QR code" style="max-width:220px;width:100%;height:auto"></p>');
+        if ($wallet['qr_url'] !== null) {
+            print('<p><img src="' . $escape($wallet['qr_url']) . '" alt="' . $escape($wallet['name']) . ' QR code" style="max-width:220px;width:100%;height:auto"></p>');
         }
-        $address = $escape($wallet['address']);
-        $addressLink = $wallet['uri'] !== ''
-            ? '<a href="' . $escape($wallet['uri'] . $wallet['address']) . '" style="overflow-wrap:anywhere">' . $address . '</a>'
-            : '<span style="overflow-wrap:anywhere">' . $address . '</span>';
-        print('<p>' . $addressLink . '</p>');
+        if ($wallet['address'] !== '') {
+            $address = $escape($wallet['address']);
+            $addressLink = $wallet['uri'] !== ''
+                ? '<a href="' . $escape($wallet['uri'] . $wallet['address']) . '" style="overflow-wrap:anywhere">' . $address . '</a>'
+                : '<span style="overflow-wrap:anywhere">' . $address . '</span>';
+            print('<p>' . $addressLink . '</p>');
+        }
         print('</section>');
     }
 }
