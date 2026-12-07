@@ -20,7 +20,23 @@ return new class extends Migration
 
         $chdSearchBox = DB::table('searchbox')->where('name', 'chd')->first();
         if (!$chdSearchBox) {
-            throw new RuntimeException('The chd search box was not found; unable to move its categories.');
+            DB::table('searchbox')->insert([
+                'name' => 'chd',
+                'showsubcat' => 1,
+                'showsource' => 0,
+                'showmedium' => 1,
+                'showcodec' => 1,
+                'showstandard' => 1,
+                'showprocessing' => 0,
+                'showteam' => 1,
+                'showaudiocodec' => 0,
+                'catsperrow' => 10,
+                'catpadding' => 7,
+                'custom_fields' => '',
+                'custom_fields_display_name' => '',
+                'custom_fields_display' => '',
+            ]);
+            $chdSearchBox = DB::table('searchbox')->where('name', 'chd')->first();
         }
 
         DB::table('categories')
