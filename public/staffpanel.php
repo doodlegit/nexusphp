@@ -55,6 +55,9 @@ if (get_user_class() >= UC_ADMINISTRATOR) {
 
 		echo("<tr><td class=rowfollow align=left><strong><a href=$url>$name</a></strong></td> <td class=rowfollow align=left>$info</td></tr>");
 	}
+	if (get_user_class() === UC_ADMINISTRATOR) {
+		echo('<tr><td class=rowfollow align=left><strong><a href="settings.php?action=donationsettings">Donation and VIP Payments</a></strong></td><td class=rowfollow align=left>Manage donation wallets and VIP payment gateways.</td></tr>');
+	}
 	print("</table>");
 	print("<br />");
 	print("<br />");

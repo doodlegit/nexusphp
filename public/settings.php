@@ -11,8 +11,15 @@ require_once(get_langfile_path());
 loggedinorreturn();
 parked();
 
-if (get_user_class() < UC_SYSOP)
-permissiondenied();
+$requestedAction = $_POST['action'] ?? $_GET['action'] ?? null;
+$donationActions = ['donationsettings', 'savesettings_donation_coin', 'savesettings_payment_gateway'];
+$isDonationSettingsRequest = is_string($requestedAction) && in_array($requestedAction, $donationActions, true);
+if (
+    ($isDonationSettingsRequest && get_user_class() !== UC_ADMINISTRATOR)
+    || (!$isDonationSettingsRequest && get_user_class() < UC_SYSOP)
+) {
+    permissiondenied();
+}
 
 function go_back()
 {
@@ -1222,7 +1229,6 @@ elseif ($action == 'showmenu')	// settings main page
 	tr($lang_settings['row_attachment_settings'], "<form method='post' action='".$_SERVER["SCRIPT_NAME"]."'><input type='hidden' name='action' value='attachmentsettings'><input type='submit' value=\"".$lang_settings['submit_attachment_settings']."\"> ".$lang_settings['text_attachment_settings_note']."</form>", 1);
 	tr($lang_settings['row_advertisement_settings'], "<form method='post' action='".$_SERVER["SCRIPT_NAME"]."'><input type='hidden' name='action' value='advertisementsettings'><input type='submit' value=\"".$lang_settings['submit_advertisement_settings']."\"> ".$lang_settings['text_advertisement_settings_note']."</form>", 1);
 	tr($lang_settings['row_misc_settings'], "<form method='post' action='".$_SERVER["SCRIPT_NAME"]."'><input type='hidden' name='action' value='miscsettings'><input type='submit' value=\"".$lang_settings['submit_misc_settings']."\"> ".$lang_settings['text_misc_settings_note']."</form>", 1);
-	tr('Donations', "<form method='post' action='".$_SERVER["SCRIPT_NAME"]."'><input type='hidden' name='action' value='donationsettings'><input type='submit' value='Donations'> Configure Donate/VIP crypto, PayPal, and credit card payments.</form>", 1);
 //	tr($lang_settings['row_code_settings'], "<form method='post' action='".$_SERVER["SCRIPT_NAME"]."'><input type='hidden' name='action' value='codesettings'><input type='submit' value=\"".$lang_settings['submit_code_settings']."\"> ".$lang_settings['text_code_settings_note']."</form>", 1);
 }
 print("</table>");
